@@ -215,7 +215,7 @@ export function createInitialGameState(episode: EpisodeDefinition = EPISODE_1): 
       minh: 'messenger',
       phuonganh: 'home',
     },
-    activeBoardTab: 'missions',
+    activeBoardTab: 'clues',
     phuongAnhPhoneUnlocked: false,
     deletedFolderUnlocked: false,
     dataRecoveryCompleted: false,

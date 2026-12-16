@@ -1,7 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   Bell,
-  ClipboardList,
   Download,
   HelpCircle,
   Music,
@@ -9,7 +8,6 @@ import {
   RotateCcw,
   Type,
   Upload,
-  Users,
   Volume2,
   VolumeX,
   X,
@@ -68,14 +66,6 @@ const GameWorkspace: React.FC = () => {
     return <IntroScreen />;
   }
 
-  const flagSet = new Set(state.flags);
-  const totalObjectives = episode.chapters.reduce((s, ch) => s + ch.objectives.length, 0);
-  const doneObjectives = episode.chapters.reduce(
-    (s, ch) => s + ch.objectives.filter((o) => flagSet.has(o.doneFlag)).length,
-    0
-  );
-  const progressPct = Math.round((doneObjectives / totalObjectives) * 100);
-
   const handleExport = () => {
     const json = exportSaveJson();
     const blob = new Blob([json], { type: 'application/json' });
@@ -114,20 +104,6 @@ const GameWorkspace: React.FC = () => {
       subtitle: `${state.solvedDeductionIds.length}/${episode.deductions.length} dây suy luận`,
       icon: <Network className="w-5 h-5 text-[#e5be78]" />,
       badge: `${state.pinnedClueIds.length}/${episode.clues.length}`,
-    },
-    {
-      id: 'missions',
-      title: 'Nhật ký Tập 1',
-      subtitle: `${doneObjectives}/${totalObjectives} mốc`,
-      icon: <ClipboardList className="w-5 h-5 text-sky-400" />,
-      badge: `${progressPct}%`,
-    },
-    {
-      id: 'suspects',
-      title: 'Hồ sơ Nhân vật',
-      subtitle: 'Niềm tin & Nghi ngờ',
-      icon: <Users className="w-5 h-5 text-emerald-400" />,
-      badge: '8',
     },
     {
       id: 'hints',
@@ -300,7 +276,7 @@ const GameWorkspace: React.FC = () => {
       </div>
 
       {/* Thanh công cụ thu gọn cho màn nhỏ */}
-      <nav className="lg:hidden relative z-20 px-3 py-2 border-t border-slate-800 bg-[#0b1120] grid grid-cols-4 gap-1.5 shrink-0">
+      <nav className="lg:hidden relative z-20 px-3 py-2 border-t border-slate-800 bg-[#0b1120] grid grid-cols-2 gap-2 shrink-0">
         {sideTools.map((tool) => (
           <button
             key={tool.id}

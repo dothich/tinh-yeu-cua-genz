@@ -1,18 +1,20 @@
 /**
- * Bộ tổng hợp âm thanh Dark Thriller bằng Web Audio API.
- * Không phụ thuộc file MP3 ngoài -> 0 lỗi 404, phản hồi tức thì và có hiệu ứng riêng cho Voice Memo.
+ * Bộ tổng hợp âm thanh Dark Psychological Thriller bằng Web Audio API (v3.0).
+ * Bao gồm: Mưa đêm + Drone u ám, tiếng gõ cửa gỗ 3 nhịp, bước chân tiến gần,
+ * tiếng tích tắc đếm ngược sinh tử, nhịp tim gấp, chuông điện thoại & DTMF.
  */
 class SoundEngine {
   private ctx: AudioContext | null = null;
   private enabled = true;
   private ambientEnabled = false;
   private ambientNodes: { stop: () => void } | null = null;
-  private voiceSfxTimer: number | null = null;
 
   private ensureContext(): AudioContext | null {
     if (typeof window === 'undefined') return null;
     if (!this.ctx) {
-      const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      const AudioCtx =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
       if (!AudioCtx) return null;
       this.ctx = new AudioCtx();
     }
@@ -26,7 +28,6 @@ class SoundEngine {
     this.enabled = enabled;
     if (!enabled) {
       this.stopAmbient();
-      this.stopVoiceMemoAtmosphere();
     }
   }
 
@@ -46,33 +47,62 @@ class SoundEngine {
 
     const masterGain = ctx.createGain();
     masterGain.gain.setValueAtTime(0.0001, ctx.currentTime);
-    masterGain.gain.exponentialRampToValueAtTime(0.055, ctx.currentTime + 2.0);
+    masterGain.gain.exponentialRampToValueAtTime(0.065, ctx.currentTime + 2.2);
     masterGain.connect(ctx.destination);
 
-    // Drone trầm u ám (D1 + A1 nhẹ lệch pha tạo nhịp đập căng thẳng)
+    // 1. Lớp tiếng mưa đêm rả rích ngoài cửa sổ (filtered pink-ish noise loop)
+    const rainLen = ctx.sampleRate * 3;
+    const rainBuf = ctx.createBuffer(1, rainLen, ctx.sampleRate);
+    const rainData = rainBuf.getChannelData(0);
+    let b0 = 0, b1 = 0, b2 = 0;
+    for (let i = 0; i < rainLen; i++) {
+      const white = Math.random() * 2 - 1;
+      b0 = 0.997 * b0 + white * 0.029;
+      b1 = 0.985 * b1 + white * 0.032;
+      b2 = 0.95 * b2 + white * 0.048;
+      rainData[i] = (b0 + b1 + b2 + white * 0.04) * 0.45;
+    }
+    const rainSrc = ctx.createBufferSource();
+    rainSrc.buffer = rainBuf;
+    rainSrc.loop = true;
+    const rainFilter = ctx.createBiquadFilter();
+    rainFilter.type = 'bandpass';
+    rainFilter.frequency.setValueAtTime(920, ctx.currentTime);
+    rainFilter.Q.setValueAtTime(0.7, ctx.currentTime);
+    const rainGain = ctx.createGain();
+    rainGain.gain.setValueAtTime(0.45, ctx.currentTime);
+    rainSrc.connect(rainFilter);
+    rainFilter.connect(rainGain);
+    rainGain.connect(masterGain);
+    rainSrc.start();
+
+    // 2. Lớp Drone Sub-bass ngột ngạt lệch pha tạo cảm giác bất an
     const osc1 = ctx.createOscillator();
     osc1.type = 'sawtooth';
-    osc1.frequency.setValueAtTime(55, ctx.currentTime);
+    osc1.frequency.setValueAtTime(49, ctx.currentTime);
 
     const osc2 = ctx.createOscillator();
     osc2.type = 'triangle';
-    osc2.frequency.setValueAtTime(82.4, ctx.currentTime);
+    osc2.frequency.setValueAtTime(73.42, ctx.currentTime);
 
-    const filter = ctx.createBiquadFilter();
-    filter.type = 'lowpass';
-    filter.frequency.setValueAtTime(175, ctx.currentTime);
+    const droneFilter = ctx.createBiquadFilter();
+    droneFilter.type = 'lowpass';
+    droneFilter.frequency.setValueAtTime(140, ctx.currentTime);
 
-    // LFO chậm làm drone thở âm ỉ
     const lfo = ctx.createOscillator();
     const lfoGain = ctx.createGain();
-    lfo.frequency.setValueAtTime(0.14, ctx.currentTime);
-    lfoGain.gain.setValueAtTime(55, ctx.currentTime);
+    lfo.frequency.setValueAtTime(0.11, ctx.currentTime);
+    lfoGain.gain.setValueAtTime(48, ctx.currentTime);
     lfo.connect(lfoGain);
-    lfoGain.connect(filter.frequency);
+    lfoGain.connect(droneFilter.frequency);
 
-    osc1.connect(filter);
-    osc2.connect(filter);
-    filter.connect(masterGain);
+    const droneGain = ctx.createGain();
+    droneGain.gain.setValueAtTime(0.55, ctx.currentTime);
+
+    osc1.connect(droneFilter);
+    osc2.connect(droneFilter);
+    droneFilter.connect(droneGain);
+    droneGain.connect(masterGain);
 
     osc1.start();
     osc2.start();
@@ -84,6 +114,7 @@ class SoundEngine {
           masterGain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.4);
           setTimeout(() => {
             try {
+              rainSrc.stop();
               osc1.stop();
               osc2.stop();
               lfo.stop();
@@ -115,7 +146,7 @@ class SoundEngine {
     osc.type = 'sine';
     osc.frequency.setValueAtTime(640, ctx.currentTime);
     osc.frequency.exponentialRampToValueAtTime(320, ctx.currentTime + 0.04);
-    gain.gain.setValueAtTime(0.06, ctx.currentTime);
+    gain.gain.setValueAtTime(0.055, ctx.currentTime);
     gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.045);
     osc.connect(gain);
     gain.connect(ctx.destination);
@@ -128,13 +159,12 @@ class SoundEngine {
     const ctx = this.ensureContext();
     if (!ctx) return;
     const now = ctx.currentTime;
-    const notes = [740, 987.77];
-    notes.forEach((freq, i) => {
+    [740, 987.77].forEach((freq, i) => {
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
       osc.type = 'sine';
       osc.frequency.setValueAtTime(freq, now + i * 0.07);
-      gain.gain.setValueAtTime(0.08, now + i * 0.07);
+      gain.gain.setValueAtTime(0.075, now + i * 0.07);
       gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.07 + 0.16);
       osc.connect(gain);
       gain.connect(ctx.destination);
@@ -170,7 +200,7 @@ class SoundEngine {
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
       osc.type = 'sawtooth';
-      osc.frequency.setValueAtTime(145, now + offset);
+      osc.frequency.setValueAtTime(140, now + offset);
       gain.gain.setValueAtTime(0.08, now + offset);
       gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.1);
       osc.connect(gain);
@@ -190,7 +220,7 @@ class SoundEngine {
       const gain = ctx.createGain();
       osc.type = 'sine';
       osc.frequency.setValueAtTime(freq, now + idx * 0.075);
-      gain.gain.setValueAtTime(0.075, now + idx * 0.075);
+      gain.gain.setValueAtTime(0.07, now + idx * 0.075);
       gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.075 + 0.28);
       osc.connect(gain);
       gain.connect(ctx.destination);
@@ -205,8 +235,7 @@ class SoundEngine {
     if (!ctx) return;
     const now = ctx.currentTime;
 
-    // White noise burst + sub bass drop
-    const bufferSize = ctx.sampleRate * 0.35;
+    const bufferSize = ctx.sampleRate * 0.38;
     const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
     const data = buffer.getChannelData(0);
     for (let i = 0; i < bufferSize; i++) {
@@ -217,11 +246,11 @@ class SoundEngine {
 
     const filter = ctx.createBiquadFilter();
     filter.type = 'bandpass';
-    filter.frequency.setValueAtTime(1100, now);
+    filter.frequency.setValueAtTime(1150, now);
 
     const nGain = ctx.createGain();
-    nGain.gain.setValueAtTime(0.14, now);
-    nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+    nGain.gain.setValueAtTime(0.16, now);
+    nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
 
     noise.connect(filter);
     filter.connect(nGain);
@@ -231,19 +260,104 @@ class SoundEngine {
     const sub = ctx.createOscillator();
     const sGain = ctx.createGain();
     sub.type = 'sine';
-    sub.frequency.setValueAtTime(110, now);
-    sub.frequency.exponentialRampToValueAtTime(34, now + 0.65);
-    sGain.gain.setValueAtTime(0.22, now);
-    sGain.gain.exponentialRampToValueAtTime(0.001, now + 0.7);
+    sub.frequency.setValueAtTime(105, now);
+    sub.frequency.exponentialRampToValueAtTime(30, now + 0.72);
+    sGain.gain.setValueAtTime(0.24, now);
+    sGain.gain.exponentialRampToValueAtTime(0.001, now + 0.76);
     sub.connect(sGain);
     sGain.connect(ctx.destination);
     sub.start(now);
-    sub.stop(now + 0.72);
+    sub.stop(now + 0.78);
   }
 
   /**
-   * Tạo âm thanh mô phỏng cho bản ghi âm hiện trường (mưa đập mái tôn, còi tàu cảng, cửa cuốn sắt).
+   * 3 tiếng gõ cửa gỗ trầm, nặng, chậm rãi ngoài phòng tối — cực rợn sống lưng!
    */
+  public playDoorKnock() {
+    if (!this.enabled) return;
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    [0, 0.42, 0.88].forEach((offset) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(185, now + offset);
+      osc.frequency.exponentialRampToValueAtTime(62, now + offset + 0.09);
+      gain.gain.setValueAtTime(0.26, now + offset);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.14);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now + offset);
+      osc.stop(now + offset + 0.16);
+    });
+  }
+
+  /**
+   * Tiếng bước chân nặng tiến gần trên hành lang vắng (volume scale 0.15 -> 1.0).
+   */
+  public playFootstep(intensity = 0.6) {
+    if (!this.enabled) return;
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const vol = Math.max(0.05, Math.min(0.28, intensity * 0.25));
+
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(95, now);
+    osc.frequency.exponentialRampToValueAtTime(36, now + 0.11);
+    gain.gain.setValueAtTime(vol, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.15);
+  }
+
+  /**
+   * Tiếng tích tắc đồng hồ đếm ngược sinh tử (mạnh hơn khi còn <= 4 giây).
+   */
+  public playCountdownTick(urgent = false) {
+    if (!this.enabled) return;
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = urgent ? 'square' : 'sine';
+    osc.frequency.setValueAtTime(urgent ? 1280 : 880, now);
+    gain.gain.setValueAtTime(urgent ? 0.07 : 0.04, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.05);
+  }
+
+  /**
+   * Tiếng đập cửa / stinger chói tai khi bị phát hiện trong màn Đèn pin!
+   */
+  public playCaughtStinger() {
+    if (!this.enabled) return;
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    [110, 116.54, 466.16, 493.88].forEach((freq) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(freq, now);
+      gain.gain.setValueAtTime(0.11, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.85);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.9);
+    });
+  }
+
   public playVoiceMemoCue(cue: 'rain' | 'horn' | 'shutter' | 'metal' | 'voice') {
     if (!this.enabled) return;
     const ctx = this.ensureContext();
@@ -251,7 +365,6 @@ class SoundEngine {
     const now = ctx.currentTime;
 
     if (cue === 'horn') {
-      // Tiếng còi tàu trầm xa vọng từ sông Dinh
       [116.5, 146.8].forEach((freq) => {
         const osc = ctx.createOscillator();
         const filter = ctx.createBiquadFilter();
@@ -271,7 +384,6 @@ class SoundEngine {
         osc.stop(now + 2.35);
       });
     } else if (cue === 'shutter') {
-      // Tiếng kéo cửa cuốn sắt kẽo kẹt nặng nề
       const bufferSize = ctx.sampleRate * 1.1;
       const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
       const data = buffer.getChannelData(0);
@@ -293,7 +405,6 @@ class SoundEngine {
       gain.connect(ctx.destination);
       src.start(now);
     } else if (cue === 'metal') {
-      // Tiếng kim loại rơi xuống nền bê tông
       [1480, 2190, 3120].forEach((freq, i) => {
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();
@@ -307,7 +418,6 @@ class SoundEngine {
         osc.stop(now + i * 0.04 + 0.38);
       });
     } else if (cue === 'rain') {
-      // Tiếng mưa rào nhẹ trên mái tôn
       const bufferSize = ctx.sampleRate * 1.2;
       const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
       const data = buffer.getChannelData(0);
@@ -329,16 +439,6 @@ class SoundEngine {
     }
   }
 
-  public stopVoiceMemoAtmosphere() {
-    if (this.voiceSfxTimer !== null) {
-      window.clearInterval(this.voiceSfxTimer);
-      this.voiceSfxTimer = null;
-    }
-  }
-
-  /**
-   * Âm phím quay số điện thoại chuẩn DTMF (hai tần số chuẩn viễn thông).
-   */
   public playDtmfTone(digit: string) {
     if (!this.enabled) return;
     const ctx = this.ensureContext();
@@ -374,9 +474,6 @@ class SoundEngine {
     });
   }
 
-  /**
-   * Chuông cuộc gọi đến trầm, căng thẳng kiểu thriller.
-   */
   public playRingtonePulse() {
     if (!this.enabled) return;
     const ctx = this.ensureContext();
@@ -398,21 +495,18 @@ class SoundEngine {
     });
   }
 
-  /**
-   * Tiếng nhịp tim căng thẳng cho các cảnh Cutscene & Đột nhập phòng CLB.
-   */
-  public playHeartbeat() {
+  public playHeartbeat(intensity = 1) {
     if (!this.enabled) return;
     const ctx = this.ensureContext();
     if (!ctx) return;
     const now = ctx.currentTime;
-    [0, 0.24].forEach((offset, idx) => {
+    [0, 0.22].forEach((offset, idx) => {
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
       osc.type = 'sine';
-      osc.frequency.setValueAtTime(idx === 0 ? 68 : 56, now + offset);
-      osc.frequency.exponentialRampToValueAtTime(30, now + offset + 0.16);
-      gain.gain.setValueAtTime(idx === 0 ? 0.2 : 0.14, now + offset);
+      osc.frequency.setValueAtTime(idx === 0 ? 68 : 54, now + offset);
+      osc.frequency.exponentialRampToValueAtTime(28, now + offset + 0.16);
+      gain.gain.setValueAtTime((idx === 0 ? 0.22 : 0.15) * intensity, now + offset);
       gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.18);
       osc.connect(gain);
       gain.connect(ctx.destination);

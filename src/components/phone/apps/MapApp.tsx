@@ -25,11 +25,9 @@ export const MapApp: React.FC = () => {
         <div className="w-14 h-14 rounded-2xl bg-sky-500/15 border border-sky-400/40 flex items-center justify-center text-sky-400 mb-3.5">
           <Lock className="w-7 h-7" />
         </div>
-        <h3 className="text-base font-bold text-white">Bộ nhớ đệm GPS ngoại tuyến đang bị khóa</h3>
-        <p className="text-sm text-slate-300 mt-2 leading-relaxed">
-          Thiết bị của Six không có SIM. Hãy hoàn tất giải mã Ghi chú mật
-          <span className="text-[#e5be78] font-bold"> "[KHÓA] NẾU TÔI BIẾN MẤT" </span>
-          để <span className="text-emerald-300 font-bold">Hà Văn Trung</span> chạy script khôi phục dữ liệu định vị Vũng Tàu!
+        <h3 className="text-base font-bold text-white">Không có kết nối dữ liệu</h3>
+        <p className="text-xs text-slate-400 mt-2 leading-relaxed max-w-xs">
+          Thiết bị không có thẻ SIM. Bộ nhớ đệm định vị ngoại tuyến hiện đang bị mã hóa.
         </p>
       </div>
     );

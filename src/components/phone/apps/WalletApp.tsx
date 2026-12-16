@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ArrowDownLeft, ArrowUpRight, CheckCircle2, Filter, Pin, Wallet } from 'lucide-react';
+import { ArrowDownLeft, ArrowUpRight, CheckCircle2, Pin, Wallet } from 'lucide-react';
 import { useGame } from '../../../store/useGameStore';
 
 function formatVnd(amount: number): string {
@@ -9,11 +9,15 @@ function formatVnd(amount: number): string {
 
 export const WalletApp: React.FC = () => {
   const { episode, state, pinClue, setBoardTab } = useGame();
-  const [filterMode, setFilterMode] = useState<'all' | 'suspicious'>('all');
+  const [filterMode, setFilterMode] = useState<'all' | 'out' | 'in'>('all');
   const [sortOrder, setSortOrder] = useState<'newest' | 'oldest'>('newest');
 
   const filtered = episode.transactions
-    .filter((tx) => (filterMode === 'all' ? true : tx.category === 'suspicious'))
+    .filter((tx) => {
+      if (filterMode === 'out') return tx.amount < 0;
+      if (filterMode === 'in') return tx.amount > 0;
+      return true;
+    })
     .slice();
 
   if (sortOrder === 'oldest') {
@@ -21,9 +25,6 @@ export const WalletApp: React.FC = () => {
   }
 
   const isPinned = state.pinnedClueIds.includes('clue_wallet_cuong');
-  const suspiciousTotal = episode.transactions
-    .filter((t) => t.category === 'suspicious')
-    .reduce((sum, t) => sum + Math.abs(t.amount), 0);
 
   return (
     <div className="h-full flex flex-col bg-[#0f172a] text-slate-100">
@@ -49,49 +50,49 @@ export const WalletApp: React.FC = () => {
             className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition ${
               isPinned
                 ? 'bg-emerald-500/20 border border-emerald-400/50 text-emerald-200'
-                : 'bg-[#d9a85b] hover:bg-[#e5be78] text-slate-950'
+                : 'bg-[#16223b] hover:bg-[#1e2d4d] border border-slate-600 text-slate-200'
             }`}
           >
             {isPinned ? (
               <>
-                <CheckCircle2 className="w-3.5 h-3.5" /> Đã ghim
+                <CheckCircle2 className="w-3.5 h-3.5" /> Đã lưu
               </>
             ) : (
               <>
-                <Pin className="w-3.5 h-3.5" /> Ghim sao kê
+                <Pin className="w-3.5 h-3.5" /> Lưu sao kê
               </>
             )}
           </button>
         </div>
 
-        <div className="mt-3 px-3 py-2 rounded-xl bg-[#d9a85b]/15 border border-[#d9a85b]/40 text-xs text-amber-100 flex items-center justify-between">
-          <span>Chuyển cho VU MANH CUONG (4 đợt):</span>
-          <span className="font-mono-tech font-extrabold text-[#f3cc86]">
-            -{suspiciousTotal.toLocaleString('vi-VN')}đ
-          </span>
-        </div>
-
-        <div className="mt-3 flex items-center justify-between gap-2">
+        <div className="mt-3.5 flex items-center justify-between gap-2">
           <div className="flex items-center gap-1 bg-[#0b1120] p-1 rounded-xl border border-slate-700">
             <button
               type="button"
               onClick={() => setFilterMode('all')}
               className={`px-2.5 py-1 rounded-lg text-xs font-bold transition ${
-                filterMode === 'all' ? 'bg-slate-700 text-white' : 'text-slate-400'
+                filterMode === 'all' ? 'bg-slate-700 text-white' : 'text-slate-400 hover:text-slate-200'
               }`}
             >
-              Tất cả ({episode.transactions.length})
+              Tất cả
             </button>
             <button
               type="button"
-              onClick={() => setFilterMode('suspicious')}
-              className={`px-2.5 py-1 rounded-lg text-xs font-bold flex items-center gap-1 transition ${
-                filterMode === 'suspicious'
-                  ? 'bg-[#d9a85b] text-slate-950'
-                  : 'text-[#e5be78] hover:text-amber-200'
+              onClick={() => setFilterMode('out')}
+              className={`px-2.5 py-1 rounded-lg text-xs font-bold transition ${
+                filterMode === 'out' ? 'bg-slate-700 text-white' : 'text-slate-400 hover:text-slate-200'
               }`}
             >
-              <Filter className="w-3 h-3" /> Mạnh Cường (4)
+              Chi tiền
+            </button>
+            <button
+              type="button"
+              onClick={() => setFilterMode('in')}
+              className={`px-2.5 py-1 rounded-lg text-xs font-bold transition ${
+                filterMode === 'in' ? 'bg-slate-700 text-white' : 'text-slate-400 hover:text-slate-200'
+              }`}
+            >
+              Nhận tiền
             </button>
           </div>
 
@@ -99,72 +100,50 @@ export const WalletApp: React.FC = () => {
             type="button"
             onClick={() => setSortOrder((s) => (s === 'newest' ? 'oldest' : 'newest'))}
             className="px-2.5 py-1.5 rounded-xl bg-[#16223b] border border-slate-600 text-xs font-semibold text-slate-200 hover:text-white"
-            title="Đổi thứ tự thời gian (rất hữu ích khi đọc mật mã từ Cũ → Mới)"
           >
             {sortOrder === 'newest' ? 'Mới → Cũ ↓' : 'Cũ → Mới ↑'}
           </button>
         </div>
       </div>
 
+      {/* Mọi giao dịch hiển thị trung thực như app ví thật — KHÔNG tô sáng sẵn giao dịch nghi vấn */}
       <div className="flex-1 overflow-y-auto divide-y divide-slate-800/70">
-        {filtered.map((tx) => {
-          const isSus = tx.category === 'suspicious';
-          return (
+        {filtered.map((tx) => (
+          <div key={tx.id} className="px-4 py-3 flex items-start gap-3 hover:bg-[#131d33]/50 transition">
             <div
-              key={tx.id}
-              className={`px-4 py-3 flex items-start gap-3 ${
-                isSus ? 'bg-[#1a243e] border-l-4 border-l-[#e5be78]' : ''
+              className={`mt-0.5 w-8 h-8 rounded-full flex items-center justify-center shrink-0 ${
+                tx.amount < 0
+                  ? 'bg-slate-800 text-slate-300'
+                  : 'bg-emerald-500/20 text-emerald-300'
               }`}
             >
-              <div
-                className={`mt-0.5 w-8 h-8 rounded-full flex items-center justify-center shrink-0 ${
-                  tx.amount < 0
-                    ? isSus
-                      ? 'bg-[#d9a85b]/20 text-[#f3cc86] border border-[#d9a85b]/50'
-                      : 'bg-slate-800 text-slate-300'
-                    : 'bg-emerald-500/20 text-emerald-300'
-                }`}
-              >
-                {tx.amount < 0 ? (
-                  <ArrowUpRight className="w-4 h-4" />
-                ) : (
-                  <ArrowDownLeft className="w-4 h-4" />
-                )}
-              </div>
+              {tx.amount < 0 ? (
+                <ArrowUpRight className="w-4 h-4" />
+              ) : (
+                <ArrowDownLeft className="w-4 h-4" />
+              )}
+            </div>
 
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center justify-between gap-2">
-                  <span className={`text-sm font-bold truncate ${isSus ? 'text-white' : 'text-slate-200'}`}>
-                    {tx.recipient}
-                  </span>
-                  <span
-                    className={`text-sm font-mono-tech font-bold shrink-0 ${
-                      tx.amount < 0
-                        ? isSus
-                          ? 'text-[#f3cc86]'
-                          : 'text-slate-200'
-                        : 'text-emerald-400'
-                    }`}
-                  >
-                    {formatVnd(tx.amount)}
-                  </span>
-                </div>
-                <div className="text-[11px] text-slate-400 font-mono-tech mt-0.5">
-                  {tx.date} • {tx.time} • {tx.accountHint}
-                </div>
-                <div
-                  className={`mt-1.5 px-2.5 py-1.5 rounded-lg text-xs font-mono-tech ${
-                    isSus
-                      ? 'bg-[#0b1120] border border-[#d9a85b]/45 text-amber-200 font-semibold'
-                      : 'bg-slate-900/70 text-slate-300'
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-sm font-bold truncate text-slate-100">{tx.recipient}</span>
+                <span
+                  className={`text-sm font-mono-tech font-bold shrink-0 ${
+                    tx.amount < 0 ? 'text-slate-200' : 'text-emerald-400'
                   }`}
                 >
-                  ND: “{tx.memo}”
-                </div>
+                  {formatVnd(tx.amount)}
+                </span>
+              </div>
+              <div className="text-[11px] text-slate-400 font-mono-tech mt-0.5">
+                {tx.date} • {tx.time} • {tx.accountHint}
+              </div>
+              <div className="mt-1.5 px-2.5 py-1.5 rounded-lg text-xs font-mono-tech bg-slate-900/70 text-slate-300 border border-slate-800/80">
+                ND: “{tx.memo}”
               </div>
             </div>
-          );
-        })}
+          </div>
+        ))}
       </div>
     </div>
   );

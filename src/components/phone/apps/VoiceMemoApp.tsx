@@ -73,7 +73,7 @@ export const VoiceMemoApp: React.FC = () => {
           <Mic className="w-5 h-5" /> Ghi Âm — Six
         </h2>
         <p className="text-xs text-slate-400 mt-0.5">
-          Phân tích tạp âm môi trường để lần ra địa điểm giam giữ
+          {episode.voiceMemos.length} bản ghi âm lưu cục bộ
         </p>
       </div>
 
@@ -159,45 +159,48 @@ export const VoiceMemoApp: React.FC = () => {
       </div>
 
       <div className="flex-1 overflow-y-auto p-3.5 space-y-2.5">
-        {selectedMemo.segments.map((seg) => {
-          const isActive = currentSec >= seg.startSec && currentSec <= seg.endSec;
-          return (
-            <button
-              key={seg.id}
-              type="button"
-              onClick={() => {
-                setCurrentSec(seg.startSec);
-                if (seg.sfxTag && seg.sfxTag !== 'voice') {
-                  soundEngine.playVoiceMemoCue(seg.sfxTag);
-                }
-              }}
-              className={`w-full text-left rounded-xl p-3 border transition ${
-                isActive
-                  ? 'bg-[#1d2c4a] border-sky-400'
-                  : seg.isKeyClue
-                  ? 'bg-[#16223b] border-[#d9a85b]/50 hover:border-[#e5be78]'
-                  : 'bg-[#131d33] border-slate-800 hover:border-slate-700'
-              }`}
-            >
-              <div className="flex items-center justify-between gap-2 mb-1">
-                <span className="text-xs font-bold text-sky-300">{seg.speaker}</span>
-                <span className="text-[11px] font-mono-tech text-slate-400">
-                  {formatSec(seg.startSec)} – {formatSec(seg.endSec)}
-                </span>
-              </div>
-              <p className="text-xs leading-relaxed text-slate-100">{seg.text}</p>
-              {seg.isKeyClue && seg.clueNote && (
-                <div className="mt-2 px-2.5 py-1.5 rounded-lg bg-[#d9a85b]/15 border border-[#d9a85b]/40 text-xs text-amber-100 flex items-start gap-1.5">
-                  <Radio className="w-3.5 h-3.5 shrink-0 mt-0.5 text-[#e5be78]" />
-                  <span>{seg.clueNote}</span>
-                </div>
-              )}
-            </button>
-          );
-        })}
+        {currentSec === 0 && !isPlaying ? (
+          <div className="h-full flex flex-col items-center justify-center text-center px-6 py-8 text-slate-400 space-y-2">
+            <Radio className="w-8 h-8 text-slate-600" />
+            <p className="text-xs leading-relaxed">
+              Nhấn nút <b className="text-slate-200">Phát</b> (hoặc kéo thanh thời gian) để nghe trực tiếp và gỡ băng âm thanh của bản ghi âm này.
+            </p>
+          </div>
+        ) : (
+          selectedMemo.segments
+            .filter((seg) => currentSec >= seg.startSec)
+            .map((seg) => {
+              const isActive = currentSec >= seg.startSec && currentSec <= seg.endSec;
+              return (
+                <button
+                  key={seg.id}
+                  type="button"
+                  onClick={() => {
+                    setCurrentSec(seg.startSec);
+                    if (seg.sfxTag && seg.sfxTag !== 'voice') {
+                      soundEngine.playVoiceMemoCue(seg.sfxTag);
+                    }
+                  }}
+                  className={`w-full text-left rounded-xl p-3 border transition ${
+                    isActive
+                      ? 'bg-[#1d2c4a] border-sky-400'
+                      : 'bg-[#131d33] border-slate-800 hover:border-slate-700'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2 mb-1">
+                    <span className="text-xs font-bold text-sky-300">{seg.speaker}</span>
+                    <span className="text-[11px] font-mono-tech text-slate-400">
+                      {formatSec(seg.startSec)} – {formatSec(seg.endSec)}
+                    </span>
+                  </div>
+                  <p className="text-xs leading-relaxed text-slate-100">{seg.text}</p>
+                </button>
+              );
+            })
+        )}
       </div>
 
-      {selectedMemo.setFlagOnAnalyze && (
+      {selectedMemo.setFlagOnAnalyze && currentSec >= 30 && (
         <div className="p-3.5 border-t border-slate-800 bg-[#131d33] shrink-0">
           <button
             type="button"
@@ -217,11 +220,11 @@ export const VoiceMemoApp: React.FC = () => {
           >
             {isAnalyzed ? (
               <>
-                <CheckCircle2 className="w-4 h-4" /> Đã lưu 3 dấu hiệu âm thanh (Mở Bản đồ GPS!)
+                <CheckCircle2 className="w-4 h-4" /> Đã lưu bản ghi âm vào Bảng Manh Mối
               </>
             ) : (
               <>
-                <Sparkles className="w-4 h-4" /> Trích xuất 3 dấu hiệu âm thanh & Ghim lên Bảng
+                <Sparkles className="w-4 h-4" /> Lưu bản ghi âm này vào Bảng Manh Mối
               </>
             )}
           </button>

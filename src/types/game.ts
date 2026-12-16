@@ -56,6 +56,7 @@ export interface ChatChoice {
   unlockClueIds?: string[];
   trustDelta?: Partial<Record<CharacterId, number>>;
   suspicionDelta?: Partial<Record<CharacterId, number>>;
+  exposureDelta?: number; // Tăng mức độ bị hung thủ phát hiện (0-100)
 }
 
 export interface ChatMessageItem {
@@ -91,6 +92,7 @@ export interface ChatNode {
   unlockClueIds?: string[];
   trustDelta?: Partial<Record<CharacterId, number>>;
   suspicionDelta?: Partial<Record<CharacterId, number>>;
+  exposureDelta?: number;
   triggerGlitch?: boolean;
   triggerCutsceneId?: string;
   triggerNotification?: {
@@ -100,7 +102,9 @@ export interface ChatNode {
     body: string;
   };
   choices?: ChatChoice[];
-  inputChallenge?: ChatInputChallenge; // Cơ chế tự gõ bằng chứng (VD: 18:55, 72C-419.83)
+  timeLimitSec?: number; // Đếm ngược sinh tử trên lựa chọn!
+  timeoutNodeId?: string; // Nếu hết giờ không bấm -> nhảy sang nhánh hậu quả
+  inputChallenge?: ChatInputChallenge;
   nextNodeId?: string;
   waitForFlag?: {
     flag: string;
@@ -108,6 +112,7 @@ export interface ChatNode {
     hintBanner?: string;
   };
   isEndingTrigger?: boolean;
+  badEndingReason?: string; // Nếu có -> Kích hoạt Bad Ending ngay giữa chừng!
 }
 
 export interface ChatThreadDefinition {
@@ -443,6 +448,7 @@ export interface GameSaveState {
   flashlightSceneCompleted: boolean;
   foundFlashlightItemIds: string[];
   seenCutsceneIds: string[];
+  triggeredScareIds: string[];
   completedCallIds: string[];
   unlockedNoteIds: string[];
   inspectedHotspotIds: string[];
@@ -450,8 +456,10 @@ export interface GameSaveState {
   solvedDeductionIds: string[];
   pinnedClueIds: string[];
   cluePositions: Record<string, { x: number; y: number }>;
-  revealedHints: Record<string, number>; // puzzleId -> 0..3
+  revealedHints: Record<string, number>;
   flags: string[];
+  exposure: number; // 0-100: Nguy cơ bị kẻ bắt cóc phát hiện
+  badEndingReason?: string | null;
   trust: Record<CharacterId, number>;
   suspicion: Record<CharacterId, number>;
   threadStates: Record<string, ThreadProgress>;

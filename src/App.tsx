@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
+  AlertTriangle,
   Bell,
   Download,
   Flashlight,
@@ -13,9 +14,11 @@ import {
   VolumeX,
   X,
 } from 'lucide-react';
+import { BadEndingModal } from './components/BadEndingModal';
 import { CinematicInterlude } from './components/CinematicInterlude';
 import { FlashlightScene } from './components/FlashlightScene';
 import { IntroScreen } from './components/IntroScreen';
+import { PsychologicalScareOverlay } from './components/PsychologicalScareOverlay';
 import { EpisodeEndModal } from './components/board/EpisodeEndModal';
 import { InvestigationDesk } from './components/board/InvestigationDesk';
 import { PhoneShell } from './components/phone/PhoneShell';
@@ -109,12 +112,6 @@ const GameWorkspace: React.FC = () => {
       icon: <Network className="w-5 h-5 text-[#e5be78]" />,
       badge: `${state.pinnedClueIds.length}/${episode.clues.length}`,
     },
-    {
-      id: 'hints',
-      title: 'Gợi ý 3 Tầng',
-      subtitle: 'Chỉ mở khi thật sự bí',
-      icon: <HelpCircle className="w-5 h-5 text-amber-300" />,
-    },
   ];
 
   return (
@@ -135,6 +132,18 @@ const GameWorkspace: React.FC = () => {
             'radial-gradient(circle at 50% 52%, rgba(30, 58, 110, 0.34) 0%, rgba(11, 17, 32, 0.92) 55%, rgba(7, 11, 22, 0.98) 100%)',
         }}
       />
+      {/* Vignette viền đỏ bồn chồn theo nhịp tim khi Lộ Diện >= 50% */}
+      {state.exposure >= 50 && (
+        <div
+          className="fixed inset-0 pointer-events-none z-30 animate-pulse"
+          style={{
+            boxShadow:
+              state.exposure >= 75
+                ? 'inset 0 0 130px rgba(225, 29, 72, 0.45)'
+                : 'inset 0 0 90px rgba(225, 29, 72, 0.25)',
+          }}
+        />
+      )}
 
       {/* Thanh Top Bar siêu gọn 1 dòng */}
       <header className="relative z-20 px-5 py-2.5 border-b border-slate-800/80 bg-[#0b1120]/85 backdrop-blur-md flex items-center justify-between gap-3 shrink-0">
@@ -149,6 +158,29 @@ const GameWorkspace: React.FC = () => {
         </div>
 
         <div className="flex items-center gap-1.5 shrink-0">
+          {state.exposure > 0 && (
+            <div
+              className={`px-2.5 py-1 rounded-xl border font-mono-tech text-xs font-extrabold flex items-center gap-1.5 ${
+                state.exposure >= 60
+                  ? 'bg-rose-950/90 border-rose-500/80 text-rose-300 animate-pulse'
+                  : 'bg-amber-950/70 border-amber-500/50 text-amber-300'
+              }`}
+              title="Độ lộ diện với kẻ đứng sau vụ mất tích — chạm 100% sẽ kích hoạt Bad Ending"
+            >
+              <AlertTriangle className="w-3.5 h-3.5" />
+              <span>LỘ DIỆN: {state.exposure}%</span>
+            </div>
+          )}
+
+          <button
+            type="button"
+            onClick={() => openBoardDrawer('hints')}
+            className="p-2 rounded-xl bg-[#131d33] border border-slate-700 text-slate-400 hover:text-amber-300 hover:border-amber-400/50 transition"
+            title="Gợi ý (chỉ mở khi thật sự bí)"
+          >
+            <HelpCircle className="w-4 h-4" />
+          </button>
+
           <button
             type="button"
             onClick={() => setScaleIdx((i) => (i + 1) % FONT_SCALES.length)}
@@ -298,18 +330,32 @@ const GameWorkspace: React.FC = () => {
       </div>
 
       {/* Thanh công cụ thu gọn cho màn nhỏ */}
-      <nav className="lg:hidden relative z-20 px-3 py-2 border-t border-slate-800 bg-[#0b1120] grid grid-cols-2 gap-2 shrink-0">
+      <nav className="lg:hidden relative z-20 px-3 py-2 border-t border-slate-800 bg-[#0b1120] flex items-center gap-2 shrink-0">
         {sideTools.map((tool) => (
           <button
             key={tool.id}
             type="button"
             onClick={() => openBoardDrawer(tool.id)}
-            className="py-1.5 px-2 rounded-xl bg-[#131d33] border border-slate-700 flex flex-col items-center gap-1 text-[11px] font-bold text-slate-200"
+            className="flex-1 py-2 px-3 rounded-xl bg-[#131d33] border border-slate-700 flex items-center justify-center gap-2 text-xs font-bold text-slate-200"
           >
             {tool.icon}
-            <span className="truncate max-w-full">{tool.title.split(' ')[0]}</span>
+            <span className="truncate">{tool.title}</span>
+            {tool.badge && (
+              <span className="px-1.5 py-0.5 rounded-full bg-slate-800 text-[10px] font-mono-tech text-[#f3cc86]">
+                {tool.badge}
+              </span>
+            )}
           </button>
         ))}
+        {state.flags.includes('huy_lied_about_printer') && !state.flashlightSceneCompleted && (
+          <button
+            type="button"
+            onClick={openFlashlightScene}
+            className="py-2 px-3 rounded-xl bg-[#d9a85b]/20 border border-[#d9a85b]/60 flex items-center justify-center gap-1.5 text-xs font-bold text-[#f3cc86]"
+          >
+            <Flashlight className="w-4 h-4" /> Phòng CLB
+          </button>
+        )}
       </nav>
 
       {/* Ngăn kéo Bàn Điều Tra */}
@@ -350,9 +396,11 @@ const GameWorkspace: React.FC = () => {
         ))}
       </div>
 
-      {/* Cảnh điện ảnh chuyển chương & Màn Khám phá Phòng CLB bằng Đèn Pin */}
+      {/* Cảnh điện ảnh, Sự kiện Tâm Lý, Phòng CLB Đèn Pin & Màn hình Bad Ending */}
       <CinematicInterlude />
+      <PsychologicalScareOverlay />
       <FlashlightScene />
+      <BadEndingModal />
 
       {/* Modal kết thúc Tập 1 */}
       <EpisodeEndModal />

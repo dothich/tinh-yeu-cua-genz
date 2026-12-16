@@ -17,6 +17,7 @@ function pickChoice(state: GameSaveState, threadId: string, choiceId: string): G
   const glitch = { triggered: false };
   const thread = EPISODE_1.threads.find((t) => t.id === threadId)!;
   const ts = state.threadStates[threadId]!;
+  expect(ts, `Thread ${threadId} chưa được mở`).toBeDefined();
   const node = thread.nodes![ts.currentNodeId]!;
   const choice = node.choices!.find((c) => c.id === choiceId)!;
   expect(choice, `Không tìm thấy choice ${choiceId} ở ${threadId}:${ts.currentNodeId}`).toBeDefined();
@@ -29,13 +30,27 @@ function pickChoice(state: GameSaveState, threadId: string, choiceId: string): G
     });
   }
 
+  const nextExposure = Math.max(0, Math.min(100, (state.exposure ?? 0) + (choice.exposureDelta ?? 0)));
+
   let next: GameSaveState = {
     ...state,
     trust: nextTrust,
+    exposure: nextExposure,
     flags: Array.from(new Set([...state.flags, ...(choice.setFlags ?? [])])),
     pinnedClueIds: Array.from(new Set([...state.pinnedClueIds, ...(choice.unlockClueIds ?? [])])),
   };
   next = applyChatNode(next, EPISODE_1, threadId, choice.nextNodeId, toasts, glitch);
+  return syncThreadsWithFlags(next, EPISODE_1, toasts, glitch);
+}
+
+function triggerTimeout(state: GameSaveState, threadId: string): GameSaveState {
+  const toasts: NotificationToast[] = [];
+  const glitch = { triggered: false };
+  const thread = EPISODE_1.threads.find((t) => t.id === threadId)!;
+  const ts = state.threadStates[threadId]!;
+  const node = thread.nodes![ts.currentNodeId]!;
+  expect(node.timeoutNodeId, `Node ${threadId}:${ts.currentNodeId} không có timeoutNodeId`).toBeDefined();
+  let next = applyChatNode(state, EPISODE_1, threadId, node.timeoutNodeId!, toasts, glitch);
   return syncThreadsWithFlags(next, EPISODE_1, toasts, glitch);
 }
 
@@ -46,8 +61,14 @@ function solveChallenge(state: GameSaveState, threadId: string, answer: string):
   const ts = state.threadStates[threadId]!;
   const ch = thread.nodes![ts.currentNodeId]!.inputChallenge!;
   expect(ch, `Thiếu inputChallenge ở ${threadId}:${ts.currentNodeId}`).toBeDefined();
-  const norm = (s: string) => s.trim().toLowerCase().replace(/[\s\-._]/g, '');
-  expect(ch.acceptedAnswers.some((a) => norm(a) === norm(answer))).toBe(true);
+  const norm = (s: string) => s.trim().toLowerCase().replace(/[\s\-_]/g, '');
+  const rawLower = answer.trim().toLowerCase();
+  expect(
+    ch.acceptedAnswers.some((a) => {
+      const na = norm(a);
+      return na === norm(answer) || rawLower.includes(a.toLowerCase()) || (na.length >= 3 && norm(answer).includes(na));
+    })
+  ).toBe(true);
 
   const nextTrust = { ...state.trust };
   if (ch.trustDelta) {
@@ -78,7 +99,7 @@ function addFlags(state: GameSaveState, flags: string[], clues: string[] = []): 
   return syncThreadsWithFlags(next, EPISODE_1, toasts, glitch);
 }
 
-describe('Tính toàn vẹn dữ liệu & Kịch bản Đại Tu Tập 1 v2.0 — Tình yêu của GenZ', () => {
+describe('Tính toàn vẹn dữ liệu & Kịch bản Hardcore v3.0 — Tình yêu của GenZ', () => {
   it('chứa chính xác danh sách tên nhân vật đã chốt (Lai Bâng, Six & 6 nhân vật phụ)', () => {
     expect(CHARACTERS.minh.name).toBe('Lai Bâng');
     expect(CHARACTERS.phuonganh.name).toBe('Six');
@@ -112,7 +133,7 @@ describe('Tính toàn vẹn dữ liệu & Kịch bản Đại Tu Tập 1 v2.0 �
     }
   });
 
-  it('toàn bộ cây hội thoại (kể cả 2 Nhóm Chat & inputChallenge) không đứt gãy', () => {
+  it('toàn bộ cây hội thoại (kể cả timeoutNodeId, 2 Nhóm Chat & inputChallenge) không đứt gãy', () => {
     const clueIds = new Set(EPISODE_1.clues.map((c) => c.id));
     expect(EPISODE_1.threads.filter((t) => t.isGroup).length).toBeGreaterThanOrEqual(2);
 
@@ -123,6 +144,7 @@ describe('Tính toàn vẹn dữ liệu & Kịch bản Đại Tu Tập 1 v2.0 �
       if (thread.nodes) {
         for (const node of Object.values(thread.nodes)) {
           if (node.nextNodeId) expect(thread.nodes[node.nextNodeId]).toBeDefined();
+          if (node.timeoutNodeId) expect(thread.nodes[node.timeoutNodeId]).toBeDefined();
           if (node.waitForFlag) expect(thread.nodes[node.waitForFlag.resumeNodeId]).toBeDefined();
           if (node.inputChallenge) {
             expect(thread.nodes[node.inputChallenge.nextNodeId]).toBeDefined();
@@ -138,49 +160,99 @@ describe('Tính toàn vẹn dữ liệu & Kịch bản Đại Tu Tập 1 v2.0 �
     }
   });
 
-  it('giả lập Full Playthrough v2.0 (Đấu trí đa vòng + Tự gõ 18:55 & 72C-419.83 + Đèn Pin phòng CLB + 2 nhánh kết)', () => {
-    let s = createInitialGameState(EPISODE_1);
+  it('mở phi tuyến tính 7 liên hệ chính ngay từ đầu (không khóa tuyến tính từng người)', () => {
+    const s = createInitialGameState(EPISODE_1);
     expect(s.flags).toContain('game_started_intro');
-    expect(s.threadStates['minh_group_12']).toBeDefined();
+    const openAtStart = [
+      'minh_unknown443',
+      'minh_group_12',
+      'minh_trung',
+      'minh_nhan',
+      'minh_huy',
+      'minh_bopbop',
+      'minh_phuongem',
+    ];
+    for (const id of openAtStart) {
+      expect(s.threadStates[id], `Thread ${id} phải mở tự do từ đầu`).toBeDefined();
+    }
+    expect(s.threadStates['minh_cuong']).toBeUndefined();
+  });
 
-    // Chương 1.1: #443, Nhóm khối 12, Trung, Mở khóa 181026
+  it('cơ chế Hậu quả thật: sập bẫy Đặng Gia Huy kích hoạt Bad Ending & hết giờ đếm ngược tăng Lộ Diện', () => {
+    // 1. Sập bẫy khai thật đang giữ máy Six với Đặng Gia Huy
+    let trapped = createInitialGameState(EPISODE_1);
+    trapped = pickChoice(trapped, 'minh_huy', 'hy_trap_confess_phone');
+    expect(trapped.exposure).toBe(100);
+    expect(trapped.badEndingReason).toContain('ĐẶNG GIA HUY');
+    expect(trapped.threadStates['minh_huy']?.currentNodeId).toBe('huy_bad_ending_wipe');
+
+    // 2. Hết giờ đếm ngược 14 giây ở #443 -> +10% Lộ Diện và #443 tắt sóng
+    let timedOut = createInitialGameState(EPISODE_1);
+    timedOut = triggerTimeout(timedOut, 'minh_unknown443');
+    expect(timedOut.exposure).toBe(10);
+    expect(timedOut.threadStates['minh_unknown443']?.currentNodeId).toBe('u443_go_dark');
+
+    // 3. Lỡ mồm cộng dồn Exposure >= 100% -> kích hoạt Bad Ending
+    let exposed = createInitialGameState(EPISODE_1);
+    exposed = pickChoice(exposed, 'minh_group_12', 'grp_c1'); // +30
+    exposed = addFlags(exposed, ['phone_unlocked']);
+    exposed = pickChoice(exposed, 'minh_nhan', 'nh_c0_accuse_early');
+    exposed = solveChallenge(exposed, 'minh_nhan', 'Trạm Gío');
+    exposed = pickChoice(exposed, 'minh_nhan', 'nh_c3_leak'); // +25 -> 55
+    exposed = addFlags(exposed, ['huy_confessed']);
+    exposed = pickChoice(exposed, 'minh_cuong', 'cg_c1_trap'); // +45 -> 100!
+    expect(exposed.exposure).toBe(100);
+    expect(exposed.badEndingReason).toContain('100%');
+  });
+
+  it('giả lập Full Playthrough v3.5 (Phi tuyến + 3 lần tự gõ Trạm Gío, 18:55, 72C-419.83 + Đèn Pin + 2 nhánh kết)', () => {
+    let s = createInitialGameState(EPISODE_1);
+
+    // #443, Nhóm khối 12 (giữ bình tĩnh không lộ diện), Hà Văn Trung, Mở khóa 181026
     s = pickChoice(s, 'minh_unknown443', 'u443_c1_b');
     s = pickChoice(s, 'minh_group_12', 'grp_c2');
     s = pickChoice(s, 'minh_trung', 'tr_c1_a');
     s = addFlags(s, ['phone_unlocked'], ['clue_1810_shift']);
+    expect(s.exposure).toBe(0);
 
-    // Chương 1.2: Đấu trí 3 vòng với Hương Nhàn (thử cả chọn bẫy rồi chọn đúng!)
-    s = pickChoice(s, 'minh_nhan', 'nh_c1_b');
-    s = pickChoice(s, 'minh_nhan', 'nh_trap_1'); // bẫy sai -> bắt phản biện lại
-    s = pickChoice(s, 'minh_nhan', 'nh_c2_deduct_retry'); // đúng lỗi "Trạm Gío" + "... !"
-    s = pickChoice(s, 'minh_nhan', 'nh_c3_soft'); // đòn chốt 4 tin thu hồi
+    // Đấu trí với Hương Nhàn: tự gõ bằng chứng "Trạm Gío" -> giữ kín máy Six ở vòng 2
+    s = pickChoice(s, 'minh_nhan', 'nh_c0_ask');
+    s = pickChoice(s, 'minh_nhan', 'nh_c1_a');
+    s = solveChallenge(s, 'minh_nhan', 'Trạm Gío');
+    s = pickChoice(s, 'minh_nhan', 'nh_c3_soft');
     s = pickChoice(s, 'minh_nhan', 'nh_c4_a');
     expect(s.flags).toContain('nhan_confessed');
 
-    // Chương 1.3: Đặng Gia Huy (tự gõ 18:55 -> màn Đèn pin phòng CLB -> hạ gục!) + Đại Úy Bốp Bốp (tự gõ 72C-419.83)
-    s = pickChoice(s, 'minh_huy', 'hy_c1_a');
+    // Đặng Gia Huy (từ chối bẫy, gài ngược -> tự gõ 18:55 -> màn Đèn Pin phòng CLB -> hạ gục)
+    s = pickChoice(s, 'minh_huy', 'hy_c1_deny_phone');
     s = solveChallenge(s, 'minh_huy', '18:55');
     expect(s.flags).toContain('huy_lied_about_printer');
 
+    // Đại Úy Bốp Bốp (tự gõ biển số 72C-419.83)
     s = pickChoice(s, 'minh_bopbop', 'bb_c1_a');
     s = solveChallenge(s, 'minh_bopbop', '72C-419.83');
     expect(s.flags).toContain('hotspot_cctv_plate');
 
-    // Hoàn thành màn Đèn Pin phòng CLB
+    // Hoàn thành màn Đèn Pin phòng CLB (vượt qua kẻ đi tuần ngoài hành lang)
     s = addFlags(s, ['flashlight_scene_completed'], ['clue_club_debt']);
     s = pickChoice(s, 'minh_huy', 'hy_c2_deduct');
     s = pickChoice(s, 'minh_huy', 'hy_c3_b');
     expect(s.flags).toContain('huy_confessed');
 
-    // Chương 1.4 – 1.6: Giáp Phương Em, Vũ Mạnh Cường, Ghi chú mật, GPS Kho 4, Khôi phục ảnh 18/10
+    // Giáp Phương Em, Vũ Mạnh Cường (đánh lạc hướng không khai máy!), Ghi chú mật, GPS Kho 4, Khôi phục ảnh 18/10
     s = pickChoice(s, 'minh_phuongem', 'pe_c1_a');
-    s = pickChoice(s, 'minh_cuong', 'cg_c1_b');
-    s = addFlags(s, ['note_secret_unlocked', 'voicememo_analyzed', 'gps_kho4_confirmed'], ['clue_secret_note', 'clue_gps_kho4']);
+    s = pickChoice(s, 'minh_cuong', 'cg_c1_bluff');
+    s = addFlags(
+      s,
+      ['note_secret_unlocked', 'voicememo_analyzed', 'gps_kho4_confirmed'],
+      ['clue_secret_note', 'clue_gps_kho4']
+    );
     s = pickChoice(s, 'minh_bopbop', 'bb_c2_a');
     s = addFlags(s, ['deleted_folder_unlocked'], ['clue_warehouse_1810']);
     expect(s.flags).toContain('ending_triggered');
     s = pickChoice(s, 'minh_unknown443', 'u443_end_c1');
     expect(s.endingReached).toBe('secret');
+    expect(s.badEndingReason).toBeNull();
 
     // Nhánh Standard Ending
     let std = createInitialGameState(EPISODE_1);

@@ -39,7 +39,7 @@ export const EP1_PHOTOS: GalleryPhoto[] = [
     cameraMeta: 'Đã bị nén qua Messenger (EXIF đã bị xóa thủ công)',
     imageSrc: './assets/clues/huy_alibi_selfie.jpg',
     description:
-      'Đặng Gia Huy gửi ảnh này để khẳng định tối 12/12 anh vẫn ở phòng CLB Truyền thông lúc 19:55. Hãy phóng to và bật chế độ Đảo Sáng (Enhance) để kiểm tra hậu cảnh!',
+      'Ảnh Đặng Gia Huy gửi qua Messenger, khẳng định chụp lúc 19:55 tại phòng CLB Truyền thông tối 12/12.',
     requiredFlag: 'huy_sent_alibi',
     overlays: [
       {
@@ -75,7 +75,7 @@ export const EP1_PHOTOS: GalleryPhoto[] = [
     cameraMeta: 'CAM_RD_04 • H.264 720p • Trích xuất bởi Đại Úy Bốp Bốp',
     imageSrc: './assets/clues/cctv_gate443.jpg',
     description:
-      'Ảnh trích xuất camera an ninh góc hẻm cạnh cổng phụ 443 Bùi Thiện Ngộ đúng 10 phút sau khi Six ra khỏi cổng chính. Bật Đảo Sáng (Enhance) và soi kỹ đuôi chiếc xe bán tải màu đen!',
+      'Khung hình trích xuất từ camera an ninh CAM-04 góc hẻm cạnh cổng phụ 443 Bùi Thiện Ngộ lúc 19:52:14 trong cơn mưa lớn.',
     requiredFlag: 'cctv_received',
     overlays: [
       {
@@ -287,13 +287,13 @@ export const EP1_NOTES: NoteItem[] = [
     updatedAt: '12/12/2026 — 19:36',
     isLocked: true,
     lockHint:
-      'Ghép 4 ký tự đầu (viết hoa, không dấu) trong nội dung 4 giao dịch chuyển tiền cho Vũ Mạnh Cường theo thứ tự CŨ → MỚI, nối với 2 chữ số cuối biển số chiếc bán tải đen.',
+      'Bốn ký tự đầu trong lời nhắn những lần tôi bị ép chuyển tiền (từ cũ tới mới) + hai chữ số đuôi của chiếc xe đêm đó.',
     password: 'KHO483',
     puzzleId: 'puzzle_note_password',
     clueId: 'clue_secret_note',
     setFlagOnUnlock: 'note_secret_unlocked',
     content:
-      'CHIẾC THẺ NHỚ TRONG PHÒNG CLB ĐÃ BIẾN MẤT!\nChỉ có Đặng Gia Huy có chìa khóa dự phòng. Huy vừa nhắn bảo ra hẻm cổng phụ 443 lấy đồ gấp — tôi linh cảm đây là cái bẫy.\n\nMinh à, nếu anh đang đọc được dòng này nghĩa là chuyện xấu nhất đã xảy ra:\n1. Đêm 18/10 tôi vô tình chụp được cảnh bọn chúng thủ tiêu một người đàn ông trong cụm nhà kho cũ ven sông Dinh (KCN Đông Xuyên). Vũ Mạnh Cường là kẻ đứng giữa tống tiền tôi 4 lần.\n2. Tôi đã xóa bản ảnh gốc khỏi thư viện chính nhưng vẫn giữ 1 bản nén trong mục "Đã xóa gần đây".\n3. Nếu tôi bị bắt đi, tôi sẽ cố bật Ghi Âm trong túi áo khoác để ghi lại âm thanh nơi chúng đưa tôi tới.\n\n[TÁI BÚT — MÃ PIN MỞ THƯ MỤC ĐÃ XÓA]:\nSố địa chỉ cổng mới đường Bùi Thiện Ngộ của trường mình (3 số) + Số hiệu nhà kho đêm 18/10 (1 số).\nHãy báo Công an — ĐỪNG ĐI MỘT MÌNH!',
+      'CHIẾC THẺ NHỚ TRONG PHÒNG CLB ĐÃ BIẾN MẤT!\nChỉ có Đặng Gia Huy có chìa khóa dự phòng. Huy vừa nhắn bảo ra hẻm cổng phụ 443 lấy đồ gấp — tôi linh cảm đây là cái bẫy.\n\nBâng à, nếu anh đang đọc được dòng này nghĩa là chuyện xấu nhất đã xảy ra:\n1. Đêm 18/10 tôi vô tình chụp được cảnh bọn chúng thủ tiêu một người đàn ông trong cụm nhà kho cũ ven sông Dinh (KCN Đông Xuyên). Vũ Mạnh Cường là kẻ đứng giữa tống tiền tôi 4 lần.\n2. Tôi đã xóa bản ảnh gốc khỏi thư viện chính nhưng vẫn giữ 1 bản nén trong mục "Đã xóa gần đây".\n3. Nếu tôi bị bắt đi, tôi sẽ cố bật Ghi Âm trong túi áo khoác để ghi lại âm thanh nơi chúng đưa tôi tới.\n\n[TÁI BÚT — MÃ PIN 4 SỐ]:\nCổng mới đường Bùi Thiện Ngộ nơi anh vẫn đợi em + Con số ám ảnh đêm 18/10.\nHãy báo Công an — ĐỪNG ĐI MỘT MÌNH!',
   },
 ];
 
@@ -338,10 +338,9 @@ export const EP1_VOICE_MEMOS: VoiceMemoItem[] = [
         startSec: 0,
         endSec: 10,
         speaker: '[Âm thanh môi trường]',
-        text: '[Tiếng vải áo cọ xát mạnh... Tiếng mưa rào xối xả gõ rầm rầm vang dội lên MÁI TÔN rộng lớn.]',
+        text: '[Tiếng vải áo cọ xát mạnh... Tiếng mưa rào xối xả gõ rầm rầm vang dội lên bề mặt kim loại rộng phía trên đầu.]',
         sfxTag: 'rain',
         isKeyClue: true,
-        clueNote: 'Dấu hiệu #1: Không gian kín có MÁI TÔN lớn (nhà xưởng/kho bãi, không phải bãi biển hay chung cư).',
       },
       {
         id: 'vm_2',
@@ -356,20 +355,18 @@ export const EP1_VOICE_MEMOS: VoiceMemoItem[] = [
         startSec: 17,
         endSec: 26,
         speaker: '[Âm thanh nền từ xa]',
-        text: '[UÙÙÙÙÙ... Tiếng CÒI TÀU THỦY trầm đục vang dài từ phía bến sông gần đó, vọng qua khoảng trống cảng.]',
+        text: '[UÙÙÙÙÙ... Tiếng còi tàu thủy trầm đục kéo dài vang qua mặt nước từ phía gần đó.]',
         sfxTag: 'horn',
         isKeyClue: true,
-        clueNote: 'Dấu hiệu #2: Tiếng CÒI TÀU cảng biển vang rất gần → Vị trí sát bờ Sông Dinh / khu cảng Đông Xuyên!',
       },
       {
         id: 'vm_4',
         startSec: 26,
         endSec: 36,
-        speaker: '[Cơ khí nặng]',
-        text: '[RÈÈÈT... KẼO KẸT... Tiếng CỬA CUỐN SẮT công nghiệp nặng nề bị kéo sập xuống kèm tiếng khóa xích loảng xoảng.]',
+        speaker: '[Âm thanh cơ khí]',
+        text: '[RÈÈÈT... KẼO KẸT... Tiếng cửa cuốn sắt nặng bị kéo sập mạnh kèm tiếng xích khóa loảng xoảng.]',
         sfxTag: 'shutter',
         isKeyClue: true,
-        clueNote: 'Dấu hiệu #3: Cửa cuốn sắt công nghiệp + dây xích → Đích thị là khu nhà kho hàng hóa bỏ hoang!',
       },
       {
         id: 'vm_5',
@@ -553,8 +550,8 @@ export const EP1_MAP_PINS: MapPin[] = [
     xPercent: 58,
     yPercent: 80,
     type: 'candidate',
-    description: 'Khu chung cư cao tầng và dân cư đông đúc, cách xa bến tàu sông Dinh. Không có nhà kho mái tôn hay cửa cuốn sắt công nghiệp.',
-    audioMatchClues: ['Không có tiếng còi tàu cảng gần', 'Không phải không gian mái tôn / cửa cuốn sắt'],
+    description: 'Khu đô thị mới gồm các cụm chung cư cao tầng, biệt thự liền kề và hồ nước nội khu phía nam P.10, giáp tuyến đường Bình Giã và 3 Tháng 2.',
+    audioMatchClues: ['Khu dân cư chung cư tường bê tông kín, cách xa bến tàu'],
     isCorrectTarget: false,
   },
   {
@@ -567,8 +564,8 @@ export const EP1_MAP_PINS: MapPin[] = [
     xPercent: 84,
     yPercent: 72,
     type: 'candidate',
-    description: 'Khu vực rừng dương vắng vẻ ven biển mở, chỉ nghe tiếng sóng biển vỗ và gió lớn — hoàn toàn không có mái tôn vang dội hay cửa cuốn sắt.',
-    audioMatchClues: ['Không gian biển mở, không có mái tôn kín', 'Không nghe thấy tiếng sóng biển trong ghi âm'],
+    description: 'Khu vực bãi cát hoang vắng, hàng dương ven bờ biển mở với các chòi gỗ tạm và đường đất vắng người qua lại vào ban đêm.',
+    audioMatchClues: ['Không gian bờ biển mở, sóng gió lớn'],
     isCorrectTarget: false,
   },
   {
@@ -581,7 +578,7 @@ export const EP1_MAP_PINS: MapPin[] = [
     xPercent: 79,
     yPercent: 20,
     type: 'candidate',
-    description: 'Khu kho hàng mái tôn bỏ hoang sát bến tàu Sông Dinh, dùng cửa cuốn sắt công nghiệp và dây xích nặng. Trùng khớp 100% mã "KHO4" từ sao kê và toàn bộ âm thanh trong bản ghi âm 00:47!',
+    description: 'Dãy nhà xưởng và kho hàng công nghiệp bỏ hoang sát cầu cảng dịch vụ dầu khí ven Sông Dinh, lợp tôn rộng và khóa bằng hệ thống cửa cuốn sắt.',
     audioMatchClues: [
       'Khớp Dấu hiệu #1: Mái tôn nhà xưởng lớn dội tiếng mưa',
       'Khớp Dấu hiệu #2: Sát mép Sông Dinh — tiếng còi tàu cảng vang rõ',

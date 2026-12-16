@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { CheckCircle2, Cpu, ShieldAlert, Sparkles } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { CheckCircle2, Clock, Cpu, RotateCcw, ShieldAlert, Skull } from 'lucide-react';
 import { soundEngine } from '../../utils/soundEngine';
 
 interface RecoveryStage {
@@ -9,37 +9,99 @@ interface RecoveryStage {
   cells: number[];
 }
 
+const TOTAL_SECONDS = 45;
+
 const STAGES: RecoveryStage[] = [
   {
     label: 'SECTOR 1/3 — Khớp tổng tín hiệu 18',
     targetSum: 18,
     hintCode: 'Chọn ĐÚNG 2 mảnh dữ liệu có tổng bằng 18',
-    cells: [4, 7, 12, 9, 11, 5, 14, 3, 6], // 11 + 7 = 18, 12 + 6 = 18, 14 + 4 = 18... nhiều cặp hợp lệ để tự suy luận!
+    cells: [4, 7, 12, 9, 11, 5, 14, 3, 6],
   },
   {
     label: 'SECTOR 2/3 — Khớp mã khung hình 43',
     targetSum: 43,
     hintCode: 'Chọn ĐÚNG 2 mảnh dữ liệu có tổng bằng 43',
-    cells: [15, 22, 19, 28, 11, 24, 31, 14, 21], // 15+28=43, 19+24=43, 22+21=43
+    cells: [15, 22, 19, 28, 11, 24, 31, 14, 21],
   },
   {
     label: 'SECTOR 3/3 — Tái tạo lớp ảnh gốc 83',
     targetSum: 83,
     hintCode: 'Chọn ĐÚNG 2 mảnh dữ liệu có tổng bằng 83',
-    cells: [37, 41, 29, 46, 52, 34, 42, 31, 49], // 37+46=83, 41+42=83, 52+31=83, 34+49=83
+    cells: [37, 41, 29, 46, 52, 34, 42, 31, 49],
   },
 ];
 
 /**
- * Mini-game khôi phục tệp ảnh bị phân mảnh phong cách giải mã của An Elmwood Trail.
+ * Mini-game khôi phục tệp ảnh bị phân mảnh dưới áp lực đếm ngược 45 giây chống Remote Wipe.
+ * Sai 1 cặp bị trừ thẳng 5 giây — hết giờ bị xóa phân vùng tạm phải thử lại từ đầu!
  */
 export const DataRecoveryGame: React.FC<{ onComplete: () => void }> = ({ onComplete }) => {
   const [stageIdx, setStageIdx] = useState(0);
   const [selected, setSelected] = useState<number[]>([]);
   const [errorFlash, setErrorFlash] = useState(false);
+  const [penaltyBadge, setPenaltyBadge] = useState(false);
+  const [timeLeft, setTimeLeft] = useState(TOTAL_SECONDS);
+  const [wiped, setWiped] = useState(false);
+
+  useEffect(() => {
+    if (wiped) return;
+    if (timeLeft <= 0) {
+      soundEngine.playCaughtStinger();
+      setWiped(true);
+      return;
+    }
+    const t = window.setTimeout(() => {
+      if (timeLeft <= 12) {
+        soundEngine.playCountdownTick(true);
+        soundEngine.playHeartbeat(1.15);
+      } else if (timeLeft % 2 === 0) {
+        soundEngine.playCountdownTick(false);
+      }
+      setTimeLeft((prev) => Math.max(0, prev - 1));
+    }, 1000);
+    return () => window.clearTimeout(t);
+  }, [timeLeft, wiped]);
+
+  const handleRetry = () => {
+    soundEngine.playKeyTap();
+    setStageIdx(0);
+    setSelected([]);
+    setTimeLeft(TOTAL_SECONDS);
+    setWiped(false);
+    setErrorFlash(false);
+    setPenaltyBadge(false);
+  };
+
+  if (wiped) {
+    return (
+      <div className="flex-1 flex flex-col items-center justify-center p-6 bg-[#10060b] text-center space-y-4">
+        <div className="w-16 h-16 rounded-2xl bg-rose-950/90 border border-rose-500/70 flex items-center justify-center text-rose-400 animate-pulse">
+          <Skull className="w-8 h-8" />
+        </div>
+        <div className="space-y-1">
+          <div className="text-xs font-mono-tech uppercase tracking-[0.2em] text-rose-400 font-extrabold">
+            REMOTE WIPE THÀNH CÔNG!
+          </div>
+          <h3 className="text-lg font-black text-white">Phân vùng ảnh đã bị cắt ngang</h3>
+        </div>
+        <p className="text-xs text-slate-300 leading-relaxed max-w-xs">
+          Hết 45 giây trước khi hoàn tất ghép 3 sector. Tín hiệu xóa từ xa vừa làm gián đoạn quá trình trích xuất từ bộ nhớ đệm!
+        </p>
+        <button
+          type="button"
+          onClick={handleRetry}
+          className="px-5 py-3 rounded-2xl bg-[#d9a85b] hover:bg-[#e5be78] text-slate-950 text-sm font-extrabold flex items-center gap-2 shadow-lg transition"
+        >
+          <RotateCcw className="w-4 h-4" /> Thử khôi phục lại từ bộ nhớ đệm (45s)
+        </button>
+      </div>
+    );
+  }
 
   const stage = STAGES[stageIdx];
   const pct = Math.round((stageIdx / STAGES.length) * 100);
+  const urgent = timeLeft <= 12;
 
   const handleCellClick = (idx: number) => {
     if (selected.includes(idx)) {
@@ -61,23 +123,47 @@ export const DataRecoveryGame: React.FC<{ onComplete: () => void }> = ({ onCompl
           } else {
             setStageIdx((s) => s + 1);
           }
-        }, 280);
+        }, 260);
       } else {
         soundEngine.playErrorBuzz();
         setErrorFlash(true);
+        setPenaltyBadge(true);
+        setTimeLeft((prev) => Math.max(0, prev - 5));
         window.setTimeout(() => {
           setErrorFlash(false);
           setSelected([]);
         }, 420);
+        window.setTimeout(() => {
+          setPenaltyBadge(false);
+        }, 900);
       }
     }
   };
 
   return (
-    <div className="flex-1 flex flex-col justify-between p-5 bg-[#0b1120] text-slate-100">
+    <div
+      className={`flex-1 flex flex-col justify-between p-5 bg-[#0b1120] text-slate-100 transition-colors ${
+        urgent ? 'ring-2 ring-inset ring-rose-500/60' : ''
+      }`}
+    >
       <div className="space-y-2.5">
-        <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-500/15 border border-amber-400/45 text-xs font-mono-tech font-bold text-[#f3cc86]">
-          <ShieldAlert className="w-3.5 h-3.5" /> TỆP ẢNH BỊ PHÂN MẢNH DO NỨT BO MẠCH
+        {/* Cảnh báo Remote Wipe đếm ngược 45s */}
+        <div
+          className={`rounded-xl px-3 py-2 border flex items-center justify-between gap-2 ${
+            urgent
+              ? 'bg-rose-950/90 border-rose-500/80 text-rose-200 animate-pulse'
+              : 'bg-amber-950/50 border-amber-500/50 text-amber-200'
+          }`}
+        >
+          <span className="text-[11px] font-mono-tech font-extrabold flex items-center gap-1.5 truncate">
+            <ShieldAlert className="w-3.5 h-3.5 shrink-0" />
+            PHÁT HIỆN LỆNH XÓA TỪ XA (REMOTE WIPE)
+          </span>
+          <span className="font-mono-tech font-black text-sm flex items-center gap-1 shrink-0">
+            <Clock className="w-3.5 h-3.5" />
+            00:{String(timeLeft).padStart(2, '0')}
+            {penaltyBadge && <span className="text-rose-400 text-xs ml-0.5">-5s</span>}
+          </span>
         </div>
 
         <h3 className="text-base font-extrabold text-white flex items-center gap-2">
@@ -101,7 +187,7 @@ export const DataRecoveryGame: React.FC<{ onComplete: () => void }> = ({ onCompl
       </div>
 
       {/* Lưới Sector 3x3 */}
-      <div className="my-auto py-4 space-y-3">
+      <div className="my-auto py-3 space-y-3">
         <div className="rounded-xl bg-[#131d33] border border-slate-700 p-3 text-center">
           <div className="text-xs font-mono-tech text-slate-400 uppercase">MÃ ĐỒNG BỘ MỤC TIÊU</div>
           <div className="text-2xl font-mono-tech font-black text-[#e5be78] mt-0.5">
@@ -122,7 +208,7 @@ export const DataRecoveryGame: React.FC<{ onComplete: () => void }> = ({ onCompl
                 key={`${stageIdx}_${idx}`}
                 type="button"
                 onClick={() => handleCellClick(idx)}
-                className={`h-16 rounded-xl font-mono-tech text-xl font-extrabold border-2 transition active:scale-95 flex flex-col items-center justify-center ${
+                className={`h-15 rounded-xl font-mono-tech text-xl font-extrabold border-2 transition active:scale-95 flex flex-col items-center justify-center ${
                   isPicked
                     ? errorFlash
                       ? 'bg-rose-900/70 border-rose-400 text-white'
@@ -131,19 +217,18 @@ export const DataRecoveryGame: React.FC<{ onComplete: () => void }> = ({ onCompl
                 }`}
               >
                 <span>{val}</span>
-                <span className="text-[9px] opacity-60 font-normal">0x{val.toString(16).toUpperCase()}</span>
+                <span className="text-[9px] opacity-60 font-normal">
+                  0x{val.toString(16).toUpperCase()}
+                </span>
               </button>
             );
           })}
         </div>
       </div>
 
-      <div className="rounded-xl bg-[#131d33] border border-slate-800 px-3.5 py-2.5 text-xs text-slate-400 flex items-center justify-between">
-        <span className="flex items-center gap-1.5">
-          <Sparkles className="w-3.5 h-3.5 text-[#e5be78]" />
-          {stageIdx === 2 ? 'Bước cuối giải mã ảnh gốc!' : 'Ghép đúng 2 sector để sửa lớp ảnh'}
-        </span>
-        <span className="inline-flex items-center gap-1 text-emerald-400 font-mono-tech">
+      <div className="rounded-xl bg-[#131d33] border border-slate-800 px-3.5 py-2 text-xs text-slate-400 flex items-center justify-between">
+        <span>Chọn sai trừ 5 giây • Chạy đua trước khi bị xóa</span>
+        <span className="inline-flex items-center gap-1 text-emerald-400 font-mono-tech font-bold">
           <CheckCircle2 className="w-3.5 h-3.5" /> {stageIdx}/3
         </span>
       </div>

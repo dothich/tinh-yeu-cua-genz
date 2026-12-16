@@ -28,9 +28,9 @@ export const EPISODE_1: EpisodeDefinition = {
   synopsis:
     '9 ngày sau khi Six biến mất, Lai Bâng tìm thấy chiếc điện thoại nứt màn hình của cô trong ngăn bàn lớp 12A1 kèm lời đe dọa ẩn danh #443. Cuộc điều tra bắt đầu giữa những lời nói dối học đường và bóng tối ven Sông Dinh.',
   phoneLockPasscode: '181026',
-  phoneLockHint: 'Ngày em bắt đầu phải rời xa anh — không phải ngày dòng tin chia tay được gửi. (DDMMYY)',
+  phoneLockHint: '“Ngày chúng ta thật sự đứt đoạn.”',
   deletedFolderPasscode: '4434',
-  deletedFolderHint: 'Tái bút trong Ghi chú mật: Số cổng mới trường mình (đường Bùi Thiện Ngộ) + Số hiệu nhà kho.',
+  deletedFolderHint: 'Nhập mã PIN 4 chữ số.',
   chapters: EP1_CHAPTERS,
   threads: EP1_THREADS,
   photos: EP1_PHOTOS,

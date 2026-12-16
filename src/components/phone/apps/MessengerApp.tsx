@@ -1,11 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft,
+  Clock,
   FastForward,
   Flashlight,
   Send,
   ShieldAlert,
-  Sparkles,
 } from 'lucide-react';
 import { CHARACTERS } from '../../../data/characters';
 import { useGame } from '../../../store/useGameStore';
@@ -19,7 +19,10 @@ export const MessengerApp: React.FC<{ phone: PhoneOwner }> = ({ phone }) => {
     activeThreadId,
     setActiveThreadId,
     selectChatChoice,
+    triggerChatTimeout,
     submitChatChallenge,
+    activeCutscene,
+    flashlightOpen,
     openFlashlightScene,
     markThreadRead,
     openApp,
@@ -35,6 +38,7 @@ export const MessengerApp: React.FC<{ phone: PhoneOwner }> = ({ phone }) => {
 
   const endRef = useRef<HTMLDivElement | null>(null);
   const [challengeInput, setChallengeInput] = useState('');
+  const [timeLeft, setTimeLeft] = useState<number | null>(null);
 
   const messages: ChatMessageItem[] = selectedThread
     ? selectedThread.staticMessages
@@ -104,6 +108,44 @@ export const MessengerApp: React.FC<{ phone: PhoneOwner }> = ({ phone }) => {
 
   const activeChallenge = !isTypingNext ? currentNode?.inputChallenge : undefined;
 
+  // Đồng hồ đếm ngược sinh tử cho các tình huống áp lực cao (timeLimitSec)
+  // Tạm dừng khi đang chiếu Cutscene, Đèn Pin, Bad Ending hoặc đang ở điện thoại khác
+  const isTimerPaused = Boolean(
+    !state.started ||
+      activeCutscene ||
+      flashlightOpen ||
+      state.badEndingReason ||
+      state.activePhone !== phone
+  );
+
+  const activeTimerKey =
+    selectedThread && !isTypingNext && currentNode?.timeLimitSec && currentNode.timeoutNodeId && availableChoices.length > 0
+      ? `${selectedThread.id}:${currentNode.id}`
+      : null;
+
+  useEffect(() => {
+    if (!activeTimerKey || !currentNode?.timeLimitSec) {
+      setTimeLeft(null);
+      return;
+    }
+    setTimeLeft(currentNode.timeLimitSec);
+  }, [activeTimerKey, currentNode?.timeLimitSec]);
+
+  useEffect(() => {
+    if (timeLeft === null || isTimerPaused || !selectedThread || !currentNode?.timeoutNodeId) return;
+    if (timeLeft <= 0) {
+      triggerChatTimeout(selectedThread.id, currentNode.timeoutNodeId);
+      setTimeLeft(null);
+      return;
+    }
+    const tick = window.setTimeout(() => {
+      soundEngine.playCountdownTick(timeLeft <= 4);
+      if (timeLeft <= 4) soundEngine.playHeartbeat(1.0);
+      setTimeLeft((t) => (t !== null ? t - 1 : null));
+    }, 1000);
+    return () => window.clearTimeout(tick);
+  }, [timeLeft, isTimerPaused, selectedThread, currentNode?.timeoutNodeId, triggerChatTimeout]);
+
   useEffect(() => {
     if (selectedThread && phone === 'minh') {
       markThreadRead(selectedThread.id);
@@ -163,8 +205,6 @@ export const MessengerApp: React.FC<{ phone: PhoneOwner }> = ({ phone }) => {
             const hist = t.staticMessages ?? progress?.history ?? [];
             const lastMsg = hist[hist.length - 1];
             const unread = progress?.unreadCount ?? 0;
-            const node = t.nodes && progress ? t.nodes[progress.currentNodeId] : undefined;
-            const needsAction = Boolean(node?.choices?.length || node?.inputChallenge);
 
             return (
               <button
@@ -218,11 +258,6 @@ export const MessengerApp: React.FC<{ phone: PhoneOwner }> = ({ phone }) => {
                   >
                     {lastMsg?.text ?? t.subtitle}
                   </p>
-                  {needsAction && (
-                    <span className="inline-flex items-center gap-1 mt-1 text-xs font-semibold text-[#e5be78]">
-                      <Sparkles className="w-3 h-3" /> Đang chờ phản hồi
-                    </span>
-                  )}
                 </div>
               </button>
             );
@@ -449,12 +484,33 @@ export const MessengerApp: React.FC<{ phone: PhoneOwner }> = ({ phone }) => {
         </form>
       )}
 
-      {/* Lựa chọn hội thoại */}
+      {/* Lựa chọn hội thoại + Thanh Đếm Ngược Sinh Tử nếu có */}
       {!activeChallenge && availableChoices.length > 0 && (
         <div className="p-3 border-t border-slate-800 bg-[#131d33] space-y-2 shrink-0">
-          <div className="text-xs font-mono-tech uppercase tracking-wider text-[#e5be78] font-bold px-1">
-            Phản hồi của Lai Bâng:
-          </div>
+          {timeLeft !== null && currentNode?.timeLimitSec ? (
+            <div className="space-y-1.5 mb-1">
+              <div className="flex items-center justify-between text-xs font-mono-tech font-extrabold">
+                <span className={timeLeft <= 4 ? 'text-rose-400 animate-pulse flex items-center gap-1' : 'text-[#e5be78] flex items-center gap-1'}>
+                  <Clock className="w-3.5 h-3.5" /> PHẢN ỨNG NHANH!
+                </span>
+                <span className={timeLeft <= 4 ? 'text-rose-400 text-sm' : 'text-[#e5be78]'}>
+                  00:{String(timeLeft).padStart(2, '0')}
+                </span>
+              </div>
+              <div className="h-1.5 w-full rounded-full bg-slate-800 overflow-hidden">
+                <div
+                  className={`h-full transition-all duration-1000 ease-linear ${
+                    timeLeft <= 4 ? 'bg-rose-500' : 'bg-[#e5be78]'
+                  }`}
+                  style={{ width: `${(timeLeft / currentNode.timeLimitSec) * 100}%` }}
+                />
+              </div>
+            </div>
+          ) : (
+            <div className="text-xs font-mono-tech uppercase tracking-wider text-slate-400 font-bold px-1">
+              Phản hồi của Lai Bâng:
+            </div>
+          )}
           {availableChoices.map((ch) => (
             <button
               key={ch.id}

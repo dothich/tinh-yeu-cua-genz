@@ -131,12 +131,11 @@ export const EP1_CALL_LOGS: CallLogEntry[] = [
   {
     id: 'cl_pa_2',
     phone: 'phuonganh',
-    displayName: 'Kho Vận Đông Xuyên (Số lạ)',
+    displayName: 'Số máy bàn lạ (Vũng Tàu)',
     phoneNumber: '0254-385-4430',
     time: '07/12 — 22:04',
     duration: '00:28',
     direction: 'incoming',
-    note: 'Cuộc gọi máy bàn mã vùng Bà Rịa - Vũng Tàu (0254). Có thể bấm gọi thử trên Máy Lai Bâng!',
   },
   {
     id: 'cl_pa_3',
@@ -275,10 +274,6 @@ export const EP1_DIALABLE_NUMBERS: DialableNumber[] = [
       {
         speaker: '[Đổ chuông 2 hồi... Bị bấm từ chối bận máy]',
         text: '“Thuê bao quý khách vừa gọi hiện đang bận...”',
-      },
-      {
-        speaker: '[Ghi chú]',
-        text: 'Đặng Gia Huy né tránh nghe điện thoại trực tiếp — hãy nhắn tin chất vấn qua Messenger!',
       },
     ],
   },

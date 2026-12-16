@@ -18,7 +18,7 @@ import {
 } from '../types/game';
 import { soundEngine } from '../utils/soundEngine';
 
-const SAVE_STORAGE_KEY = 'tinh_yeu_cua_genz_save_v4';
+const SAVE_STORAGE_KEY = 'tinh_yeu_cua_genz_save_v6';
 
 function clampStat(v: number): number {
   return Math.max(0, Math.min(100, v));
@@ -88,12 +88,21 @@ export function applyChatNode(
     hintBanner: node.waitForFlag?.hintBanner,
   };
 
+  const nextExposure = clampStat((next.exposure ?? 0) + (node.exposureDelta ?? 0));
+  const hitExposureLimit = nextExposure >= 100 && !node.badEndingReason;
+
   next = {
     ...next,
     flags: addUnique(next.flags, node.setFlags),
     pinnedClueIds: addUnique(next.pinnedClueIds, node.unlockClueIds),
     trust: applyStatDeltas(next.trust, node.trustDelta),
     suspicion: applyStatDeltas(next.suspicion, node.suspicionDelta),
+    exposure: nextExposure,
+    badEndingReason:
+      node.badEndingReason ??
+      (hitExposureLimit
+        ? 'MỨC LỘ DIỆN ĐẠT 100%! Bạn đã nói hớ quá nhiều thông tin nhạy cảm cho tai mắt của đường dây Đông Xuyên. Chiếc điện thoại của Six đột ngột bị xóa sạch dữ liệu từ xa và đèn pha một chiếc bán tải đen rọi thẳng vào hẻm nhà bạn...'
+        : next.badEndingReason),
     threadStates: {
       ...next.threadStates,
       [threadId]: updatedThread,
@@ -224,6 +233,7 @@ export function createInitialGameState(episode: EpisodeDefinition = EPISODE_1): 
     flashlightSceneCompleted: false,
     foundFlashlightItemIds: [],
     seenCutsceneIds: [],
+    triggeredScareIds: [],
     completedCallIds: [],
     unlockedNoteIds: [],
     inspectedHotspotIds: [],
@@ -233,6 +243,8 @@ export function createInitialGameState(episode: EpisodeDefinition = EPISODE_1): 
     cluePositions,
     revealedHints: {},
     flags: [],
+    exposure: 0,
+    badEndingReason: null,
     trust,
     suspicion,
     threadStates: {},
@@ -262,7 +274,10 @@ interface GameContextValue {
   closeBoardDrawer: () => void;
   setBoardTab: (tab: BoardTabId) => void;
   selectChatChoice: (threadId: string, choice: ChatChoice) => void;
+  triggerChatTimeout: (threadId: string, timeoutNodeId: string) => void;
   submitChatChallenge: (threadId: string, rawInput: string) => boolean;
+  markScareTriggered: (scareId: string) => void;
+  recoverFromBadEnding: () => void;
   activeCutscene: CutsceneScript | null;
   finishCutscene: (cs: CutsceneScript) => void;
   flashlightOpen: boolean;
@@ -442,6 +457,66 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setDrawerOpen(true);
   }, []);
 
+  const triggerChatTimeout = useCallback(
+    (threadId: string, timeoutNodeId: string) => {
+      soundEngine.playErrorBuzz();
+      const pendingToasts: NotificationToast[] = [];
+      const glitchRef = { triggered: false };
+      setState((prev) => {
+        let next = applyChatNode(prev, episode, threadId, timeoutNodeId, pendingToasts, glitchRef);
+        next = syncThreadsWithFlags(next, episode, pendingToasts, glitchRef);
+        return { ...next, lastSavedAt: Date.now() };
+      });
+    },
+    [episode]
+  );
+
+  const markScareTriggered = useCallback((scareId: string) => {
+    setState((prev) => ({
+      ...prev,
+      triggeredScareIds: addUnique(prev.triggeredScareIds, [scareId]),
+    }));
+  }, []);
+
+  const recoverFromBadEnding = useCallback(() => {
+    soundEngine.playKeyTap();
+    setState((prev) => {
+      const nextThreads = { ...prev.threadStates };
+      // Nếu chết do sập bẫy ở Đặng Gia Huy -> tua lại đầu luồng Đặng Gia Huy và xóa lượng lộ diện của cái bẫy đó
+      const huyState = nextThreads['minh_huy'];
+      const wasHuyTrap = huyState?.currentNodeId === 'huy_bad_ending_wipe';
+      if (wasHuyTrap) {
+        const huyDef = episode.threads.find((t) => t.id === 'minh_huy');
+        if (huyDef?.nodes?.huy_start) {
+          nextThreads['minh_huy'] = {
+            currentNodeId: 'huy_start',
+            history: [...huyDef.nodes.huy_start.messages],
+            unreadCount: 0,
+          };
+        }
+      }
+
+      // Tính lại mức lộ diện an toàn trước quyết định chí mạng
+      let safeExposure = 35;
+      if (wasHuyTrap) {
+        let prior = 0;
+        if (nextThreads['minh_group_12']?.currentNodeId === 'grp_exposed_leak') prior += 30;
+        if (nextThreads['minh_nhan']?.history.some((m) => m.id === 'nh_lk1')) prior += 25;
+        if (nextThreads['minh_unknown443']?.history.some((m) => m.id === 'u443_to1')) prior += 10;
+        safeExposure = Math.min(prior, 65);
+      } else {
+        safeExposure = Math.min(prev.exposure, 45);
+      }
+
+      return {
+        ...prev,
+        badEndingReason: null,
+        exposure: safeExposure,
+        threadStates: nextThreads,
+      };
+    });
+  }, [episode.threads]);
+
   const submitChatChallenge = useCallback(
     (threadId: string, rawInput: string): boolean => {
       const threadDef = episode.threads.find((t) => t.id === threadId);
@@ -452,9 +527,17 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (!ch) return false;
 
       const normalize = (s: string) =>
-        s.trim().toLowerCase().replace(/[\s\-._]/g, '');
+        s.trim().toLowerCase().replace(/[\s\-_]/g, '');
       const clean = normalize(rawInput);
-      const ok = ch.acceptedAnswers.some((ans) => normalize(ans) === clean);
+      const rawLower = rawInput.trim().toLowerCase();
+      const ok = ch.acceptedAnswers.some((ans) => {
+        const normAns = normalize(ans);
+        return (
+          normAns === clean ||
+          rawLower.includes(ans.toLowerCase()) ||
+          (normAns.length >= 3 && clean.includes(normAns))
+        );
+      });
 
       if (!ok) {
         soundEngine.playErrorBuzz();
@@ -473,8 +556,15 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setState((prev) => {
           const curTs = prev.threadStates[threadId];
           if (!curTs) return prev;
+          const nextExposure = clampStat((prev.exposure ?? 0) + 10);
+          const hitLimit = nextExposure >= 100;
+          if (hitLimit) soundEngine.playCaughtStinger();
           return {
             ...prev,
+            exposure: nextExposure,
+            badEndingReason: hitLimit
+              ? 'MỨC LỘ DIỆN ĐẠT 100%! Việc liên tục kết tội không có bằng chứng đã đánh động tai mắt của đường dây Đông Xuyên. Chiếc điện thoại của Six bị xóa sạch từ xa...'
+              : prev.badEndingReason,
             threadStates: {
               ...prev.threadStates,
               [threadId]: {
@@ -609,12 +699,14 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
           timestamp: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }),
         };
 
+        const nextExposure = clampStat((prev.exposure ?? 0) + (choice.exposureDelta ?? 0));
         let next: GameSaveState = {
           ...prev,
           flags: addUnique(prev.flags, choice.setFlags),
           pinnedClueIds: addUnique(prev.pinnedClueIds, choice.unlockClueIds),
           trust: applyStatDeltas(prev.trust, choice.trustDelta),
           suspicion: applyStatDeltas(prev.suspicion, choice.suspicionDelta),
+          exposure: nextExposure,
           threadStates: {
             ...prev.threadStates,
             [threadId]: {
@@ -627,6 +719,9 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
         next = applyChatNode(next, episode, threadId, choice.nextNodeId, pendingToasts, glitchRef);
         next = syncThreadsWithFlags(next, episode, pendingToasts, glitchRef);
+        if (next.badEndingReason) {
+          soundEngine.playCaughtStinger();
+        }
         return { ...next, lastSavedAt: Date.now() };
       });
 
@@ -658,8 +753,8 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
             id: `unlock_pa_${Date.now()}`,
             phone: 'phuonganh',
             app: 'home',
-            title: 'Đã mở khóa máy Six!',
-            body: 'Mở Nguyễn Huệ Confession, Messenger, Ví điện tử và Ghi chú để tìm manh mối đầu tiên.',
+            title: 'Đã mở khóa máy Six',
+            body: 'Thiết bị đang hoạt động ở chế độ ngoại tuyến (không có SIM).',
             createdAt: Date.now(),
           },
         ]);
@@ -790,9 +885,21 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         };
       }
       soundEngine.playErrorBuzz();
+      applyStateUpdate((prev) => {
+        const nextExposure = clampStat((prev.exposure ?? 0) + 15);
+        const hitLimit = nextExposure >= 100;
+        if (hitLimit) soundEngine.playCaughtStinger();
+        return {
+          ...prev,
+          exposure: nextExposure,
+          badEndingReason: hitLimit
+            ? 'MỨC LỘ DIỆN ĐẠT 100%! Bạn đã khoanh vùng sai vị trí quá nhiều lần, lãng phí thời gian vàng khiến bọn chúng kịp chuyển Six đi nơi khác và xóa sạch dấu vết.'
+            : prev.badEndingReason,
+        };
+      });
       return {
         ok: false,
-        message: `Chưa khớp âm thanh hiện trường: ${pin.audioMatchClues?.join(' • ') ?? 'Hãy nghe lại file ghi âm 00:47.'}`,
+        message: `Sai khu vực (+15% Lộ Diện)! Địa hình nơi này không khớp với âm thanh trong bản ghi âm đêm 12/12.`,
       };
     },
     [applyStateUpdate, episode.mapPins]
@@ -929,7 +1036,10 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         closeBoardDrawer,
         setBoardTab,
         selectChatChoice,
+        triggerChatTimeout,
         submitChatChallenge,
+        markScareTriggered,
+        recoverFromBadEnding,
         activeCutscene,
         finishCutscene,
         flashlightOpen,

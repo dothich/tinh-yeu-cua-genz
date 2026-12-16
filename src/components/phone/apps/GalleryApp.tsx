@@ -53,7 +53,7 @@ export const GalleryApp: React.FC<{ phone: PhoneOwner }> = ({ phone }) => {
     e.preventDefault();
     const ok = tryUnlockDeletedFolder(pinInput);
     if (!ok) {
-      setPinError('Mã PIN 4 chữ số không đúng! Hãy nối dây cuối trên Bảng Manh Mối và đọc tái bút Ghi chú mật.');
+      setPinError('Mã PIN 4 chữ số không đúng.');
     } else {
       setPinError(null);
       setPinInput('');

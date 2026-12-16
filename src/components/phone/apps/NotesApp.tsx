@@ -19,7 +19,7 @@ export const NotesApp: React.FC = () => {
       e.preventDefault();
       const ok = tryUnlockNote(selectedNote.id, pwInput);
       if (!ok) {
-        setPwError('Sai mật khẩu! Hãy kiểm tra 4 giao dịch chuyển tiền cho Vũ Mạnh Cường (từ cũ → mới) + 2 số cuối biển số bán tải đen.');
+        setPwError('Mật khẩu không đúng.');
       } else {
         setPwError(null);
         setPwInput('');

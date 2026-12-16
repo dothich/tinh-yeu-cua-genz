@@ -21,11 +21,7 @@ export const LockScreen: React.FC = () => {
         const ok = tryUnlockPhuongAnhPhone(next);
         if (!ok) {
           setShaking(true);
-          if (next === '211026') {
-            setErrorMsg('SAI MẬT KHẨU! 21/10 là ngày gửi tin chia tay — không phải ngày chuyện xảy ra!');
-          } else {
-            setErrorMsg('Mật khẩu 6 số không đúng. Hãy đọc lại tin nhắn cũ trên Máy Lai Bâng!');
-          }
+          setErrorMsg('Mật mã không đúng.');
           window.setTimeout(() => {
             setShaking(false);
             setDigits('');
@@ -62,7 +58,7 @@ export const LockScreen: React.FC = () => {
       <div className="relative z-10 flex flex-col items-center my-2">
         <div className="flex items-center gap-1.5 text-sm font-semibold text-slate-200 mb-2">
           <Lock className="w-4 h-4 text-[#e5be78]" />
-          Nhập mật mã 6 chữ số (DDMMYY)
+          Nhập mật mã 6 chữ số
         </div>
 
         {/* 6 chấm tròn */}
@@ -85,7 +81,7 @@ export const LockScreen: React.FC = () => {
         {/* Gợi ý ngay trên màn hình khóa */}
         <div className="w-full px-3.5 py-2.5 rounded-xl bg-slate-900/85 border border-slate-700/80 text-center mb-2.5">
           <p className="text-xs leading-relaxed text-slate-200 italic">
-            “{episode.phoneLockHint}”
+            {episode.phoneLockHint}
           </p>
         </div>
 
@@ -138,9 +134,9 @@ export const LockScreen: React.FC = () => {
         <button
           type="button"
           onClick={() => switchPhone('minh')}
-          className="text-xs font-semibold text-sky-300 hover:text-sky-200 underline underline-offset-4"
+          className="text-xs font-semibold text-slate-400 hover:text-slate-200"
         >
-          ← Quay lại Máy Lai Bâng để đọc tin nhắn cũ
+          ← Chuyển sang Máy Lai Bâng
         </button>
       </div>
     </div>

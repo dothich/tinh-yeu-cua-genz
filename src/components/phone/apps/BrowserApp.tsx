@@ -192,24 +192,20 @@ export const BrowserApp: React.FC<{ phone: PhoneOwner }> = ({ phone }) => {
         ) : (
           <>
             {phone === 'phuonganh' && (
-              <div className="rounded-2xl bg-[#16223b] border border-[#d9a85b]/40 p-3.5 space-y-2">
-                <div className="text-xs font-bold text-[#e5be78] flex items-center gap-1.5">
-                  <Sparkles className="w-3.5 h-3.5" /> Từ khóa Six từng tìm gần đây (Ngoại tuyến)
+              <div className="rounded-2xl bg-[#16223b] border border-slate-700/80 p-3.5 space-y-2">
+                <div className="text-xs font-bold text-slate-300 flex items-center gap-1.5">
+                  <Sparkles className="w-3.5 h-3.5 text-slate-400" /> Lịch sử tìm kiếm gần đây (10/12 – 12/12)
                 </div>
-                <div className="flex flex-wrap gap-1.5">
-                  {['Trần Hải Đăng 18/10', '72C-419.83', '443 Bùi Thiện Ngộ'].map((kw) => (
-                    <button
-                      key={kw}
-                      type="button"
-                      onClick={() => {
-                        setQuery(kw);
-                        setSubmittedQuery(kw);
-                      }}
-                      className="px-2.5 py-1 rounded-lg bg-[#0b1120] hover:bg-slate-800 border border-slate-700 text-xs text-sky-300 font-medium"
-                    >
-                      🔍 {kw}
-                    </button>
-                  ))}
+                <div className="space-y-1.5 text-xs text-slate-400 font-mono-tech">
+                  <div className="px-2.5 py-1.5 rounded-lg bg-[#0b1120] border border-slate-800">
+                    • làm sao biết mình đang bị theo dõi ban đêm
+                  </div>
+                  <div className="px-2.5 py-1.5 rounded-lg bg-[#0b1120] border border-slate-800">
+                    • cách khóa mật khẩu ghi chú và thư mục đã xóa
+                  </div>
+                  <div className="px-2.5 py-1.5 rounded-lg bg-[#0b1120] border border-slate-800">
+                    • số điện thoại trực ban công an phường rạch dừa
+                  </div>
                 </div>
               </div>
             )}

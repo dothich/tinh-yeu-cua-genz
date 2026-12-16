@@ -159,6 +159,17 @@ export const EP1_CLUES: ClueCardDefinition[] = [
     defaultPos: { x: 286, y: 700 },
     relatedCharacterId: 'cuong',
   },
+  {
+    id: 'clue_club_debt',
+    title: 'Giấy nợ 65 triệu dưới gầm bàn CLB',
+    shortLabel: 'Giấy nợ bố Gia Huy',
+    category: 'note',
+    summary: 'Tìm thấy khi soi đèn pin phòng CLB tầng 3: Bố Đặng Gia Huy nợ 65 triệu lãi cắt cổ của Vũ Mạnh Cường — giải thích động cơ Huy cạy tủ trộm thẻ nhớ!',
+    sourceApp: 'notes',
+    sourcePhone: 'minh',
+    defaultPos: { x: 548, y: 700 },
+    relatedCharacterId: 'huy',
+  },
 ];
 
 export const EP1_DEDUCTIONS: DeductionRule[] = [

@@ -6,7 +6,9 @@ import {
   CharacterId,
   ChatChoice,
   ChatNode,
+  CutsceneScript,
   EpisodeDefinition,
+  FlashlightItem,
   GameSaveState,
   IncomingCallScript,
   NotificationToast,
@@ -16,7 +18,7 @@ import {
 } from '../types/game';
 import { soundEngine } from '../utils/soundEngine';
 
-const SAVE_STORAGE_KEY = 'tinh_yeu_cua_genz_save_v3';
+const SAVE_STORAGE_KEY = 'tinh_yeu_cua_genz_save_v4';
 
 function clampStat(v: number): number {
   return Math.max(0, Math.min(100, v));
@@ -219,6 +221,9 @@ export function createInitialGameState(episode: EpisodeDefinition = EPISODE_1): 
     phuongAnhPhoneUnlocked: false,
     deletedFolderUnlocked: false,
     dataRecoveryCompleted: false,
+    flashlightSceneCompleted: false,
+    foundFlashlightItemIds: [],
+    seenCutsceneIds: [],
     completedCallIds: [],
     unlockedNoteIds: [],
     inspectedHotspotIds: [],
@@ -257,6 +262,13 @@ interface GameContextValue {
   closeBoardDrawer: () => void;
   setBoardTab: (tab: BoardTabId) => void;
   selectChatChoice: (threadId: string, choice: ChatChoice) => void;
+  submitChatChallenge: (threadId: string, rawInput: string) => boolean;
+  activeCutscene: CutsceneScript | null;
+  finishCutscene: (cs: CutsceneScript) => void;
+  flashlightOpen: boolean;
+  openFlashlightScene: () => void;
+  closeFlashlightScene: () => void;
+  discoverFlashlightItem: (item: FlashlightItem) => void;
   markThreadRead: (threadId: string) => void;
   tryUnlockPhuongAnhPhone: (code: string) => boolean;
   tryUnlockDeletedFolder: (code: string) => boolean;
@@ -321,6 +333,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [toasts, setToasts] = useState<NotificationToast[]>([]);
   const [isGlitching, setIsGlitching] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [flashlightOpen, setFlashlightOpen] = useState(false);
   const [activeThreadId, setActiveThreadIdState] = useState<Record<PhoneOwner, string | null>>({
     minh: 'minh_unknown443',
     phuonganh: null,
@@ -428,6 +441,143 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setState((prev) => ({ ...prev, activeBoardTab: tab }));
     setDrawerOpen(true);
   }, []);
+
+  const submitChatChallenge = useCallback(
+    (threadId: string, rawInput: string): boolean => {
+      const threadDef = episode.threads.find((t) => t.id === threadId);
+      const ts = state.threadStates[threadId];
+      if (!threadDef?.nodes || !ts) return false;
+      const node = threadDef.nodes[ts.currentNodeId];
+      const ch = node?.inputChallenge;
+      if (!ch) return false;
+
+      const normalize = (s: string) =>
+        s.trim().toLowerCase().replace(/[\s\-._]/g, '');
+      const clean = normalize(rawInput);
+      const ok = ch.acceptedAnswers.some((ans) => normalize(ans) === clean);
+
+      if (!ok) {
+        soundEngine.playErrorBuzz();
+        const wrongMsg = {
+          id: `wrong_${Date.now()}`,
+          senderId: threadDef.avatarId,
+          text: ch.wrongReplyText,
+          timestamp: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }),
+        };
+        const playerTry = {
+          id: `try_${Date.now()}`,
+          senderId: 'minh' as const,
+          text: rawInput.trim(),
+          timestamp: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }),
+        };
+        setState((prev) => {
+          const curTs = prev.threadStates[threadId];
+          if (!curTs) return prev;
+          return {
+            ...prev,
+            threadStates: {
+              ...prev.threadStates,
+              [threadId]: {
+                ...curTs,
+                history: [...curTs.history, playerTry, wrongMsg],
+              },
+            },
+          };
+        });
+        return false;
+      }
+
+      soundEngine.playSuccessChime();
+      const pendingToasts: NotificationToast[] = [];
+      const glitchRef = { triggered: false };
+
+      setState((prev) => {
+        const curTs = prev.threadStates[threadId];
+        if (!curTs) return prev;
+        const playerMsg = {
+          id: `chal_ok_${Date.now()}`,
+          senderId: 'minh' as const,
+          text: ch.successPlayerText,
+          timestamp: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }),
+        };
+        let next: GameSaveState = {
+          ...prev,
+          flags: addUnique(prev.flags, ch.setFlags),
+          pinnedClueIds: addUnique(prev.pinnedClueIds, ch.unlockClueIds),
+          trust: applyStatDeltas(prev.trust, ch.trustDelta),
+          suspicion: applyStatDeltas(prev.suspicion, ch.suspicionDelta),
+          threadStates: {
+            ...prev.threadStates,
+            [threadId]: {
+              ...curTs,
+              history: [...curTs.history, playerMsg],
+              unreadCount: 0,
+            },
+          },
+        };
+        next = applyChatNode(next, episode, threadId, ch.nextNodeId, pendingToasts, glitchRef);
+        next = syncThreadsWithFlags(next, episode, pendingToasts, glitchRef);
+        return { ...next, lastSavedAt: Date.now() };
+      });
+
+      window.setTimeout(() => {
+        if (glitchRef.triggered) triggerGlitchEffect();
+        if (pendingToasts.length > 0) pushToasts(pendingToasts);
+      }, 100);
+
+      return true;
+    },
+    [episode, pushToasts, state.threadStates, triggerGlitchEffect]
+  );
+
+  const activeCutscene: CutsceneScript | null = state.started
+    ? episode.cutscenes.find(
+        (cs) =>
+          (!cs.triggerFlag || state.flags.includes(cs.triggerFlag)) &&
+          !state.seenCutsceneIds.includes(cs.id)
+      ) ?? null
+    : null;
+
+  const finishCutscene = useCallback((cs: CutsceneScript) => {
+    soundEngine.playKeyTap();
+    setState((prev) => ({
+      ...prev,
+      seenCutsceneIds: addUnique(prev.seenCutsceneIds, [cs.id]),
+    }));
+    if (cs.openFlashlightAfter) {
+      setFlashlightOpen(true);
+    }
+  }, []);
+
+  const openFlashlightScene = useCallback(() => {
+    soundEngine.playKeyTap();
+    setFlashlightOpen(true);
+  }, []);
+
+  const closeFlashlightScene = useCallback(() => {
+    soundEngine.playKeyTap();
+    setFlashlightOpen(false);
+  }, []);
+
+  const discoverFlashlightItem = useCallback(
+    (item: FlashlightItem) => {
+      applyStateUpdate((prev) => {
+        const nextFound = addUnique(prev.foundFlashlightItemIds, [item.id]);
+        const allDone = episode.flashlightItems.every((fi) => nextFound.includes(fi.id));
+        return {
+          ...prev,
+          foundFlashlightItemIds: nextFound,
+          flashlightSceneCompleted: prev.flashlightSceneCompleted || allDone,
+          pinnedClueIds: addUnique(prev.pinnedClueIds, item.clueId ? [item.clueId] : []),
+          flags: addUnique(prev.flags, [
+            ...(item.setFlag ? [item.setFlag] : []),
+            ...(allDone ? ['flashlight_scene_completed'] : []),
+          ]),
+        };
+      });
+    },
+    [applyStateUpdate, episode.flashlightItems]
+  );
 
   const markThreadRead = useCallback((threadId: string) => {
     setState((prev) => {
@@ -779,6 +929,13 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         closeBoardDrawer,
         setBoardTab,
         selectChatChoice,
+        submitChatChallenge,
+        activeCutscene,
+        finishCutscene,
+        flashlightOpen,
+        openFlashlightScene,
+        closeFlashlightScene,
+        discoverFlashlightItem,
         markThreadRead,
         tryUnlockPhuongAnhPhone,
         tryUnlockDeletedFolder,

@@ -71,6 +71,19 @@ export interface ChatMessageItem {
   delayMs?: number;
 }
 
+export interface ChatInputChallenge {
+  prompt: string;
+  placeholder: string;
+  acceptedAnswers: string[]; // Chuẩn hóa không phân biệt hoa thường/dấu cách/gạch ngang
+  wrongReplyText: string;
+  successPlayerText: string; // Tin nhắn Lai Bâng gửi đi khi nhập đúng
+  nextNodeId: string;
+  setFlags?: string[];
+  unlockClueIds?: string[];
+  trustDelta?: Partial<Record<CharacterId, number>>;
+  suspicionDelta?: Partial<Record<CharacterId, number>>;
+}
+
 export interface ChatNode {
   id: string;
   messages: ChatMessageItem[];
@@ -79,6 +92,7 @@ export interface ChatNode {
   trustDelta?: Partial<Record<CharacterId, number>>;
   suspicionDelta?: Partial<Record<CharacterId, number>>;
   triggerGlitch?: boolean;
+  triggerCutsceneId?: string;
   triggerNotification?: {
     phone: PhoneOwner;
     app: PhoneAppId;
@@ -86,7 +100,8 @@ export interface ChatNode {
     body: string;
   };
   choices?: ChatChoice[];
-  nextNodeId?: string; // tự động nhảy nếu không có choice và không dừng
+  inputChallenge?: ChatInputChallenge; // Cơ chế tự gõ bằng chứng (VD: 18:55, 72C-419.83)
+  nextNodeId?: string;
   waitForFlag?: {
     flag: string;
     resumeNodeId: string;
@@ -344,6 +359,28 @@ export interface ChapterDefinition {
   }[];
 }
 
+export interface CutsceneScript {
+  id: string;
+  triggerFlag?: string; // Nếu có, tự phát 1 lần khi flag bật
+  chapterTag: string;
+  title: string;
+  backgroundImg: string;
+  mood: 'rain' | 'memory' | 'tension' | 'shock';
+  lines: string[];
+  ctaLabel: string;
+  openFlashlightAfter?: boolean;
+}
+
+export interface FlashlightItem {
+  id: string;
+  xPercent: number;
+  yPercent: number;
+  title: string;
+  description: string;
+  clueId?: string;
+  setFlag?: string;
+}
+
 export interface EpisodeDefinition {
   id: string;
   number: number;
@@ -367,6 +404,8 @@ export interface EpisodeDefinition {
   callLogs: CallLogEntry[];
   dialableNumbers: DialableNumber[];
   incomingCalls: IncomingCallScript[];
+  cutscenes: CutsceneScript[];
+  flashlightItems: FlashlightItem[];
   clues: ClueCardDefinition[];
   deductions: DeductionRule[];
   puzzles: PuzzleDefinition[];
@@ -401,6 +440,9 @@ export interface GameSaveState {
   phuongAnhPhoneUnlocked: boolean;
   deletedFolderUnlocked: boolean;
   dataRecoveryCompleted: boolean;
+  flashlightSceneCompleted: boolean;
+  foundFlashlightItemIds: string[];
+  seenCutsceneIds: string[];
   completedCallIds: string[];
   unlockedNoteIds: string[];
   inspectedHotspotIds: string[];

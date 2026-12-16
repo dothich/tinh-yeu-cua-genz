@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import {
   Bell,
   Download,
+  Flashlight,
   HelpCircle,
   Music,
   Network,
@@ -12,6 +13,8 @@ import {
   VolumeX,
   X,
 } from 'lucide-react';
+import { CinematicInterlude } from './components/CinematicInterlude';
+import { FlashlightScene } from './components/FlashlightScene';
 import { IntroScreen } from './components/IntroScreen';
 import { EpisodeEndModal } from './components/board/EpisodeEndModal';
 import { InvestigationDesk } from './components/board/InvestigationDesk';
@@ -33,6 +36,7 @@ const GameWorkspace: React.FC = () => {
     dismissToast,
     openApp,
     openBoardDrawer,
+    openFlashlightScene,
     toggleSound,
     toggleAmbient,
     resetGame,
@@ -272,6 +276,24 @@ const GameWorkspace: React.FC = () => {
               </div>
             </button>
           ))}
+
+          {state.flags.includes('huy_lied_about_printer') && !state.flashlightSceneCompleted && (
+            <button
+              type="button"
+              onClick={openFlashlightScene}
+              className="group w-full text-left rounded-2xl p-3.5 bg-[#d9a85b]/15 hover:bg-[#d9a85b]/25 backdrop-blur-md border border-[#d9a85b]/60 transition shadow-lg flex items-center gap-3"
+            >
+              <div className="w-10 h-10 rounded-xl bg-[#0b1120] border border-[#d9a85b]/60 flex items-center justify-center shrink-0">
+                <Flashlight className="w-5 h-5 text-[#e5be78]" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="text-sm font-bold text-[#f3cc86] truncate">Phòng CLB (Đèn Pin)</div>
+                <div className="text-xs text-slate-300 truncate mt-0.5">
+                  Đã tìm {state.foundFlashlightItemIds.length}/4 vật chứng
+                </div>
+              </div>
+            </button>
+          )}
         </aside>
       </div>
 
@@ -327,6 +349,10 @@ const GameWorkspace: React.FC = () => {
           </div>
         ))}
       </div>
+
+      {/* Cảnh điện ảnh chuyển chương & Màn Khám phá Phòng CLB bằng Đèn Pin */}
+      <CinematicInterlude />
+      <FlashlightScene />
 
       {/* Modal kết thúc Tập 1 */}
       <EpisodeEndModal />

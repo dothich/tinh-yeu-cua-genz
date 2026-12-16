@@ -1,0 +1,107 @@
+import { CutsceneScript, FlashlightItem } from '../../../types/game';
+
+export const EP1_CUTSCENES: CutsceneScript[] = [
+  {
+    id: 'cs_opening',
+    triggerFlag: 'game_started_intro',
+    chapterTag: 'PHẦN MỞ ĐẦU • 21/12/2026 — 17:15',
+    title: 'Ngăn bàn lớp 12A1',
+    backgroundImg: './assets/clues/package_rain.jpg',
+    mood: 'rain',
+    lines: [
+      'Cơn mưa chiều cuối tháng 12 trút trắng xóa xuống sân trường THPT Nguyễn Huệ.',
+      'Đã 9 ngày kể từ tối Six biến mất sau buổi tổng duyệt văn nghệ. Cả trường đồn em bỏ nhà đi vì áp lực... và vì tôi.',
+      'Lúc cúi xuống gom tập vở trong ngăn bàn, tay tôi chạm phải một túi zip lạnh ngắt, dính đầy nước mưa.',
+      'Bên trong là chiếc điện thoại nứt toác góc màn hình của Six — không còn SIM. Kèm theo một mảnh giấy in vỏn vẹn ký hiệu: #443.',
+      'Vừa cắm sạc bật nguồn lên, điện thoại của chính tôi rung lên bần bật...',
+    ],
+    ctaLabel: 'Cầm điện thoại lên',
+  },
+  {
+    id: 'cs_memory_beach',
+    triggerFlag: 'phone_unlocked',
+    chapterTag: 'HỒI ỨC • BÃI TRƯỚC, VŨNG TÀU',
+    title: 'Tấm ảnh chưa từng xóa',
+    backgroundImg: './assets/clues/phuonganh_portrait.jpg',
+    mood: 'memory',
+    lines: [
+      'Mật khẩu 181026 khớp ngay lập tức. Màn hình chính bừng sáng.',
+      'Hình nền vẫn là tấm ảnh hoàng hôn Bãi Trước tôi chụp cho em hôm đầu tháng 10 — lúc em còn cười híp mắt giơ chiếc vòng bạc hình ngôi sao lên khoe.',
+      'Hai tháng trước, em nhắn dòng tin chia tay lạnh lùng nhất đời rồi chặn sạch mọi liên lạc.',
+      'Vậy mà em vẫn chưa từng xóa tấm hình này. Rốt cuộc tối 18/10 ở khu Đông Xuyên, em đã nhìn thấy thứ gì?',
+    ],
+    ctaLabel: 'Tiếp tục lục máy Six',
+  },
+  {
+    id: 'cs_club_breakin',
+    triggerFlag: 'huy_lied_about_printer',
+    chapterTag: 'CHƯƠNG 1.3 • 21:05 — DÃY B, THPT NGUYỄN HUỆ',
+    title: 'Bóng tối tầng 3 phòng CLB',
+    backgroundImg: './assets/clues/school_corridor_night.jpg',
+    mood: 'tension',
+    lines: [
+      'Đặng Gia Huy cười nhạt chối bay biến: "Đồng hồ máy in phòng CLB bị chạy chậm 1 tiếng từ tháng trước rồi, không tin cứ lên kiểm tra."',
+      'Hắn tưởng tôi không dám quay lại trường lúc tối muộn thế này.',
+      'Tôi khoác áo mưa, băng qua hẻm cổng phụ 443 Bùi Thiện Ngộ và lẻn lên cầu thang dãy B khi bác bảo vệ vừa đi tuần dãy A.',
+      'Cửa phòng CLB Truyền thông chỉ khép hờ. Bên trong tối đen như mực. Tôi bật đèn pin điện thoại lên...',
+    ],
+    ctaLabel: 'Bật đèn pin — Soi phòng CLB',
+    openFlashlightAfter: true,
+  },
+  {
+    id: 'cs_finale_shock',
+    triggerFlag: 'deleted_folder_unlocked',
+    chapterTag: 'CHƯƠNG 1.6 • KHO LẠNH SỐ 4 — SÔNG DINH',
+    title: 'Vệt máu đêm 18/10',
+    backgroundImg: './assets/clues/warehouse_1810.jpg',
+    mood: 'shock',
+    lines: [
+      'Từng mảnh dữ liệu cuối cùng ghép khớp lại. Bức ảnh chụp trộm đêm 18/10 hiện rõ trên màn hình nứt.',
+      'Nền xi măng ướt loang lổ một vệt máu kéo lê về phía thùng container. Hai bóng đàn ông đứng giữa kho lạnh tối om.',
+      'Six không hề bỏ nhà đi. Em đã đánh đổi cả tình yêu của chúng tôi để giữ tôi và Phương Em đứng ngoài tầm ngắm sát thủ.',
+      'Ngay giây phút tệp ảnh được giải mã hoàn tất... máy tôi bỗng giật màn hình đỏ rực. Tin nhắn khẩn từ #443 vừa đổ tới!',
+    ],
+    ctaLabel: 'Mở ngay tin nhắn #443',
+  },
+];
+
+export const EP1_FLASHLIGHT_ITEMS: FlashlightItem[] = [
+  {
+    id: 'fl_printer_clock',
+    xPercent: 76,
+    yPercent: 52,
+    title: 'Đồng hồ điện tử trên máy in CLB',
+    description:
+      'Màn hình LED xanh sáng rõ: 21:06 — KHỚP CHÍNH XÁC TỪNG PHÚT với đồng hồ điện thoại của bạn! Đặng Gia Huy đã nói dối trắng trợn chuyện máy in chạy sai giờ!',
+    clueId: 'clue_huy_clock',
+    setFlag: 'fl_found_printer',
+  },
+  {
+    id: 'fl_locker_thread',
+    xPercent: 22,
+    yPercent: 45,
+    title: 'Hộc tủ sắt đựng thẻ nhớ',
+    description:
+      'Ổ khóa có vết trầy mới tinh do mở gấp. Ngăn cất thẻ nhớ 64GB của Six trống rỗng — nhưng kẹt ngay khe bản lề là một mẩu chỉ vải áo gió màu xanh đen giống hệt áo Đặng Gia Huy mặc trong ảnh!',
+    setFlag: 'fl_found_locker',
+  },
+  {
+    id: 'fl_debt_receipt',
+    xPercent: 48,
+    yPercent: 77,
+    title: 'Mẩu giấy vay nợ nhàu nát dưới gầm bàn',
+    description:
+      'Giấy hẹn trả nợ lãi suất cắt cổ bị vò nát rơi cạnh chân ghế Hội trưởng CLB: "Đặng Minh T. (bố Đặng Gia Huy) — Quá hạn 65 triệu. Liên hệ thu hồi: Vũ Mạnh Cường — 0987.124.432."',
+    clueId: 'clue_club_debt',
+    setFlag: 'fl_found_debt',
+  },
+  {
+    id: 'fl_map_1810',
+    xPercent: 36,
+    yPercent: 25,
+    title: 'Lịch trình quay ngoại cảnh 18/10 trên bảng ghim',
+    description:
+      'Trên tờ lịch quay chiều 18/10 của CLB Truyền thông, nét bút đỏ của Six khoanh gấp quanh dòng chữ: "Bờ kênh rìa KCN Đông Xuyên — Cụm kho cũ ven Sông Dinh (18:30)".',
+    setFlag: 'fl_found_schedule',
+  },
+];

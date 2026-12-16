@@ -1,13 +1,15 @@
 import { ChatThreadDefinition } from '../../../types/game';
 
 /**
- * Toàn bộ kịch bản Messenger của Tập 1 ("Tín Hiệu Mất Tích").
- * - Máy Lai Bâng: 7 luồng chat phân nhánh trực tiếp với hệ thống Trust/Suspicion, đợi cờ sự kiện & vạch mặt nghi phạm + 1 lịch sử chat cũ với Six.
- * - Máy Six: 4 luồng lịch sử chat tĩnh (giàu manh mối ngầm để soi đối chiếu).
+ * Kịch bản Messenger Tập 1 v2.0 — Đại tu theo nhịp thật của An Elmwood Trail:
+ * - Tin nhắn cực ngắn (3-15 chữ/bong bóng), nhịp thở tự nhiên chuẩn GenZ Vũng Tàu.
+ * - KHÔNG gắn nút [Ghim] lộ liễu chỉ chỗ manh mối.
+ * - Thêm 2 Nhóm Chat sống động (Khối 12 Nguyễn Huệ & CLB Truyền Thông NH).
+ * - Đấu trí nhiều vòng, có câu hỏi bẫy + tự gõ bằng chứng (18:55, 72C-419.83) + màn Đèn pin phòng CLB!
  */
 export const EP1_THREADS: ChatThreadDefinition[] = [
   // =========================================================================
-  // MÁY LAI BÂNG — 1. KHÔNG_TÊN // #443 (MỞ ĐẦU & CÚ SHOCK CUỐI TẬP 1)
+  // MÁY LAI BÂNG — 1. KHÔNG_TÊN // #443
   // =========================================================================
   {
     id: 'minh_unknown443',
@@ -20,25 +22,27 @@ export const EP1_THREADS: ChatThreadDefinition[] = [
     nodes: {
       u443_start: {
         id: 'u443_start',
-        setFlags: ['intro_chat_started'],
+        setFlags: ['intro_chat_started', 'game_started_intro'],
         unlockClueIds: ['clue_package_note'],
         messages: [
-          {
-            id: 'u443_m1',
-            senderId: 'unknown443',
-            text: 'Sạc pin lên rồi à, Lai Bâng?',
-            timestamp: '20:11',
-          },
-          {
-            id: 'u443_m2',
-            senderId: 'unknown443',
-            text: 'Chắc mày vừa đọc tờ giấy trong ngăn bàn lớp 12A1 rồi. Nhìn kỹ vết nứt trên màn hình máy Six đi — nó không rơi ở trường đâu.',
-            timestamp: '20:11',
-          },
+          { id: 'u443_m1', senderId: 'unknown443', text: 'Sạc lên pin rồi à?', timestamp: '20:11' },
+          { id: 'u443_m2', senderId: 'unknown443', text: 'Lai Bâng.', timestamp: '20:11' },
           {
             id: 'u443_m3',
             senderId: 'unknown443',
-            text: 'Công an Phường Rạch Dừa tưởng con bé áp lực thi cử bỏ nhà đi. Cả trường THPT Nguyễn Huệ tưởng mày bám đuôi ép nó chạy trốn. Còn tao biết một sự thật khác: tối 12/12, nó bị kéo lên xe ngay sát cổng phụ 443 Bùi Thiện Ngộ.',
+            text: 'Nhìn kỹ góc trên màn hình máy con bé Six đi.',
+            timestamp: '20:11',
+          },
+          {
+            id: 'u443_m4',
+            senderId: 'unknown443',
+            text: 'Vết nứt đó không phải rớt ở sân trường Nguyễn Huệ đâu.',
+            timestamp: '20:12',
+          },
+          {
+            id: 'u443_m5',
+            senderId: 'unknown443',
+            text: 'Tối 12/12, nó không bỏ nhà đi. Nó bị kéo lên xe ngay sát hẻm cổng phụ 443.',
             timestamp: '20:12',
           },
         ],
@@ -52,7 +56,7 @@ export const EP1_THREADS: ChatThreadDefinition[] = [
           },
           {
             id: 'u443_c1_b',
-            label: 'Tại sao mày lại đưa điện thoại của Six cho tao chứ không đưa công an?',
+            label: 'Tại sao mày bỏ máy của Six vô ngăn bàn tao chứ không nộp công an?',
             tone: 'calm',
             nextNodeId: 'u443_reply_calm',
             trustDelta: { unknown443: 5 },
@@ -62,16 +66,17 @@ export const EP1_THREADS: ChatThreadDefinition[] = [
       u443_reply_angry: {
         id: 'u443_reply_angry',
         messages: [
+          { id: 'u443_m6a', senderId: 'unknown443', text: 'Bình tĩnh đi nhóc.', timestamp: '20:12' },
           {
-            id: 'u443_m4a',
+            id: 'u443_m7a',
             senderId: 'unknown443',
-            text: 'Bình tĩnh đi thằng nhóc. Nếu tao là kẻ bắt cóc, cái điện thoại này đang nằm dưới đáy Sông Dinh chứ không nằm trong ngăn bàn mày.',
-            timestamp: '20:12',
+            text: 'Tao mà là tụi bắt cóc thì cái máy này nằm dưới đáy Sông Dinh rồi.',
+            timestamp: '20:13',
           },
           {
-            id: 'u443_m5a',
+            id: 'u443_m8a',
             senderId: 'unknown443',
-            text: 'Trong máy nó có thứ tụi tao không mở được vì dính mật khẩu cá nhân của hai đứa mày. Mày là người duy nhất đủ hiểu Six để bẻ khóa nó.',
+            text: 'Trong máy nó có thứ tụi tao không mở được vì dính mật mã của hai đứa mày.',
             timestamp: '20:13',
           },
         ],
@@ -80,16 +85,17 @@ export const EP1_THREADS: ChatThreadDefinition[] = [
       u443_reply_calm: {
         id: 'u443_reply_calm',
         messages: [
+          { id: 'u443_m6b', senderId: 'unknown443', text: 'Khá đấy.', timestamp: '20:12' },
           {
-            id: 'u443_m4b',
+            id: 'u443_m7b',
             senderId: 'unknown443',
-            text: 'Thông minh đấy. Đưa công an thì máy bị niêm phong vào kho vật chứng mất cả tháng, hoặc tệ hơn — rơi vào tay kẻ không nên thấy.',
-            timestamp: '20:12',
+            text: 'Nộp công an thì máy vô kho niêm phong cả tháng. Lúc đó con bé chắc không còn thở nữa.',
+            timestamp: '20:13',
           },
           {
-            id: 'u443_m5b',
+            id: 'u443_m8b',
             senderId: 'unknown443',
-            text: 'Mật khẩu 6 số trên máy nó gắn với hai đứa mày. Chỉ có mày mới mở được trước khi quá muộn.',
+            text: 'Chỉ có mày mới đoán nổi 6 số khóa máy nó.',
             timestamp: '20:13',
           },
         ],
@@ -99,44 +105,44 @@ export const EP1_THREADS: ChatThreadDefinition[] = [
         id: 'u443_wait_unlock',
         messages: [
           {
-            id: 'u443_m6',
+            id: 'u443_m9',
             senderId: 'unknown443',
-            text: 'Bật sang máy Six mà mở khóa đi. Đừng đoán bừa ngày chia tay — nhớ lại xem chuyện gì khiến nó đổi thái độ trước khi đá mày.',
-            timestamp: '20:13',
+            text: 'Đừng nhập ngày nó nhắn chia tay. Nhớ lại xem chuyện gì xảy ra ngay trước đó.',
+            timestamp: '20:14',
           },
           {
-            id: 'u443_m7',
+            id: 'u443_m10',
             senderId: 'unknown443',
-            text: 'À, nhắc trước: đừng tin bất kỳ ai ở Nguyễn Huệ. Bạn thân nó nói dối, thằng Hội trưởng CLB nói dối, ngay cả bài Confession #4439 chửi mày cũng là rác rưởi dàn dựng.',
+            text: 'À, nhắc trước một câu: ở trường Nguyễn Huệ lúc này đừng tin ai hết. Kể cả bạn thân nó.',
             timestamp: '20:14',
           },
         ],
         waitForFlag: {
           flag: 'phone_unlocked',
           resumeNodeId: 'u443_after_unlock',
-          hintBanner: 'Chuyển sang Máy Six (góc trên bên trái) và giải mật khẩu 6 số để tiếp tục.',
         },
       },
       u443_after_unlock: {
         id: 'u443_after_unlock',
         messages: [
+          { id: 'u443_m11', senderId: 'unknown443', text: '181026.', timestamp: '20:28' },
+          { id: 'u443_m12', senderId: 'unknown443', text: 'Tao biết ngay mày không quên tối 18/10 mà.', timestamp: '20:28' },
           {
-            id: 'u443_m8',
+            id: 'u443_m13',
             senderId: 'unknown443',
-            text: '181026. Khá lắm, Lai Bâng. Quả nhiên mày nhớ rõ tối 18/10.',
-            timestamp: '20:28',
+            text: 'Lục sạch máy nó đi. Từ tin nhắn, Confession, lịch sử gọi cho tới sao kê tiền.',
+            timestamp: '20:29',
           },
           {
-            id: 'u443_m9',
+            id: 'u443_m14',
             senderId: 'unknown443',
-            text: 'Bây giờ lục tung máy nó đi: Confession, Messenger, Ví điện tử, Ghi chú, Ghi âm. Bắt đầu từ con nhỏ viết bài Confession #4439 chửi mày trước — nó đang giấu một chi tiết về tối 12/12 đấy.',
+            text: 'Bắt đầu từ bài Confession #4439 chửi mày đi — có đứa trong lớp 12A3 đang run bắn lên đấy.',
             timestamp: '20:29',
           },
         ],
         waitForFlag: {
           flag: 'deleted_folder_unlocked',
           resumeNodeId: 'u443_finale_shock',
-          hintBanner: 'Tiếp tục điều tra các đầu mối trên máy Six & Bảng Manh Mối cho tới khi mở được Thư mục "Đã xóa gần đây".',
         },
       },
       u443_finale_shock: {
@@ -147,29 +153,30 @@ export const EP1_THREADS: ChatThreadDefinition[] = [
           {
             id: 'u443_f1',
             senderId: 'unknown443',
-            text: '[CẢNH BÁO TÍN HIỆU BỊ CHẶN — ĐANG TRUYỀN TỆP KHẨN...]',
+            text: '[CẢNH BÁO: TÍN HIỆU ĐỒNG BỘ ICLOUD VỪA BỊ QUÉT]',
             timestamp: '21:44',
             isGlitch: true,
           },
-          {
-            id: 'u443_f2',
-            senderId: 'unknown443',
-            text: 'MÀY MỞ FILE ĐÊM 18/10 RỒI À?! TỤI NÓ VỪA BẮT ĐƯỢC TÍN HIỆU ĐỒNG BỘ ICLOUD CỦA MÁY SIX!',
-            timestamp: '21:45',
-            isGlitch: true,
-          },
+          { id: 'u443_f2', senderId: 'unknown443', text: 'LAI BÂNG!!', timestamp: '21:45', isGlitch: true },
           {
             id: 'u443_f3',
             senderId: 'unknown443',
-            text: 'Tao vừa liều mạng chui qua khe thông gió phía sau Kho 4 chụp vội tấm này cách đây ĐÚNG 3 PHÚT. Con bé VẪN CÒN THỞ — nhưng tụi nó đã kéo cửa sắt lại rồi!',
+            text: 'Mày khôi phục tấm ảnh đêm 18/10 rồi đúng không?! Tụi nó nhận được cảnh báo rồi!',
             timestamp: '21:45',
-            image: './assets/clues/live_bracelet.jpg',
-            imageCaption: 'LIVE_CAPTURE_#443.jpg — Chụp 3 phút trước (Vòng tay bạc ngôi sao dính máu + mẩu giấy)',
+            isGlitch: true,
           },
           {
             id: 'u443_f4',
             senderId: 'unknown443',
-            text: 'Nhìn kỹ chữ trên mẩu giấy nó viết vội bằng máu tay kìa: "BÂNG ĐỪNG TỚI — TỤI NÓ BIẾT ANH ĐANG GIỮ MÁY!"',
+            text: 'Tao vừa chui khe tôn sau Kho 4 chụp vội đúng 3 phút trước. Con bé VẪN CÒN SỐNG — nhưng tụi nó phát hiện ra rồi!',
+            timestamp: '21:45',
+            image: './assets/clues/live_bracelet.jpg',
+            imageCaption: 'LIVE_CAPTURE_#443.jpg — 3 phút trước',
+          },
+          {
+            id: 'u443_f5',
+            senderId: 'unknown443',
+            text: 'Nhìn mẩu giấy bên cạnh chiếc vòng ngôi sao đi: "BÂNG ĐỪNG TỚI — TỤI NÓ BIẾT ANH ĐANG GIỮ MÁY!"',
             timestamp: '21:46',
             isGlitch: true,
           },
@@ -177,13 +184,13 @@ export const EP1_THREADS: ChatThreadDefinition[] = [
         choices: [
           {
             id: 'u443_end_c1',
-            label: 'Tao sẽ gọi Đại Úy Bốp Bốp tới Kho 4 ngay lập tức! Giữ an toàn cho Six!',
+            label: 'Tao báo Đại Úy Bốp Bốp tới Kho 4 ngay bây giờ! Giữ an toàn cho Six!',
             tone: 'calm',
             nextNodeId: 'u443_finale_close',
           },
           {
             id: 'u443_end_c2',
-            label: 'Kệ mẹ tụi nó! Tao đang chạy thẳng ra KCN Đông Xuyên ngay bây giờ!',
+            label: 'Kệ mẹ tụi nó! Tao đang lấy xe chạy thẳng ra KCN Đông Xuyên!',
             tone: 'aggressive',
             nextNodeId: 'u443_finale_close',
           },
@@ -195,16 +202,23 @@ export const EP1_THREADS: ChatThreadDefinition[] = [
         isEndingTrigger: true,
         messages: [
           {
-            id: 'u443_f5',
+            id: 'u443_f6',
             senderId: 'unknown443',
-            text: 'ĐỪNG TỚI KHO 4 MỘT MÌNH! Xe bán tải 72C-419.83 vừa nổ máy dời con bé đi nơi khác rồi — và có một chiếc xe đang chạy ngược về phía đường Bình Giã!',
+            text: 'ĐỪNG TỚI KHO 4! Chiếc bán tải 72C-419.83 vừa chở con bé rời đi rồi!',
             timestamp: '21:46',
             isGlitch: true,
           },
           {
-            id: 'u443_f6',
+            id: 'u443_f7',
             senderId: 'unknown443',
-            text: 'Khóa cửa phòng lại, bảo vệ Giáp Phương Em. Tao phải cắt sóng ngay, có tiếng bước chân ngoài hành lang kho... Hẹn gặp lại ở Tập 2, Lai Bâng.',
+            text: 'Còn một chiếc xe nữa đang chạy ngược về hướng đường Bình Giã!',
+            timestamp: '21:47',
+            isGlitch: true,
+          },
+          {
+            id: 'u443_f8',
+            senderId: 'unknown443',
+            text: 'Khóa cửa lại, trông chừng Giáp Phương Em. Có tiếng đèn pin quét tới chỗ tao rồi... Hẹn Tập 2, Lai Bâng.',
             timestamp: '21:47',
             isGlitch: true,
           },
@@ -214,13 +228,104 @@ export const EP1_THREADS: ChatThreadDefinition[] = [
   },
 
   // =========================================================================
-  // MÁY LAI BÂNG — 2. HÀ VĂN TRUNG (ĐỒNG MINH CÔNG NGHỆ)
+  // MÁY LAI BÂNG — 2. NHÓM CHAT KHỐI 12 THPT NGUYỄN HUỆ (GROUP CHAT SỐNG ĐỘNG!)
+  // =========================================================================
+  {
+    id: 'minh_group_12',
+    phone: 'minh',
+    title: 'Khối 12 THPT Nguyễn Huệ 🎓',
+    subtitle: '48 thành viên • Đang xôn xao',
+    participantIds: ['minh', 'trung', 'nhan', 'huy', 'phuongem'],
+    avatarId: 'trung',
+    isGroup: true,
+    initialNodeId: 'grp_start',
+    nodes: {
+      grp_start: {
+        id: 'grp_start',
+        messages: [
+          {
+            id: 'g1',
+            senderId: 'nhan',
+            text: 'Mọi người đọc bài #4439 trên Nguyễn Huệ Confession chưa... !',
+            timestamp: '20:05',
+          },
+          {
+            id: 'g2',
+            senderId: 'nhan',
+            text: 'Tội Six ghê, chia tay rồi mà còn bị ai đó bám đuôi tới tận quán Trạm Gío xong chịu không nổi phải bỏ đi... !',
+            timestamp: '20:06',
+          },
+          {
+            id: 'g3',
+            senderId: 'trung',
+            text: 'Ê Hương Nhàn nói chuyện cho đàng hoàng nha? Mày có bằng chứng gì mà đá xoáy thằng Bâng giữa nhóm khối vậy?',
+            timestamp: '20:07',
+          },
+          {
+            id: 'g4',
+            senderId: 'huy',
+            text: 'Thôi hai đứa bình tĩnh đi, chuyện Six mất tích công an phường cũng đang hỏi thăm rồi. Đừng cãi nhau trong nhóm nữa.',
+            timestamp: '20:08',
+          },
+          {
+            id: 'g5',
+            senderId: 'nhan',
+            text: '[Tin nhắn đã bị thu hồi bởi Nguyễn Lê Hương Nhàn]',
+            timestamp: '20:09',
+            isDeleted: true,
+          },
+          {
+            id: 'g6',
+            senderId: 'trung',
+            text: 'Ủa mắc gì thu hồi? Nãy mới gõ câu "tao còn giữ ảnh chụp màn hình chuyển tiền" xong sợ xóa lẹ vậy??',
+            timestamp: '20:10',
+          },
+        ],
+        choices: [
+          {
+            id: 'grp_c1',
+            label: 'Tao không bám đuôi ai hết. Đứa nào viết bài #4439 thì cứ đợi đấy.',
+            tone: 'aggressive',
+            nextNodeId: 'grp_after_reply',
+            trustDelta: { trung: 5, nhan: -5 },
+          },
+          {
+            id: 'grp_c2',
+            label: 'Mọi người tập trung tìm Six đi, cãi nhau không giải quyết được gì đâu.',
+            tone: 'calm',
+            nextNodeId: 'grp_after_reply',
+            trustDelta: { huy: 5, phuongem: 5 },
+          },
+        ],
+      },
+      grp_after_reply: {
+        id: 'grp_after_reply',
+        messages: [
+          {
+            id: 'g7',
+            senderId: 'huy',
+            text: 'Đúng rồi đó Bâng. Tối 12/12 tao ở phòng CLB tới gần 8h tối còn không thấy Six quay lại lấy đồ, lo muốn chết đây này.',
+            timestamp: '20:15',
+          },
+          {
+            id: 'g8',
+            senderId: 'nhan',
+            text: 'Hứ, ai tật giật mình tự biết.',
+            timestamp: '20:16',
+          },
+        ],
+      },
+    },
+  },
+
+  // =========================================================================
+  // MÁY LAI BÂNG — 3. HÀ VĂN TRUNG
   // =========================================================================
   {
     id: 'minh_trung',
     phone: 'minh',
     title: 'Hà Văn Trung',
-    subtitle: 'Lớp 12A1 • Bạn thân chí cốt',
+    subtitle: '12A1 • Bạn thân chí cốt',
     participantIds: ['minh', 'trung'],
     avatarId: 'trung',
     initialNodeId: 'trung_start',
@@ -228,24 +333,25 @@ export const EP1_THREADS: ChatThreadDefinition[] = [
       trung_start: {
         id: 'trung_start',
         messages: [
+          { id: 'tr_m1', senderId: 'trung', text: 'Ê Bâng về tới nhà chưa?', timestamp: '20:14' },
           {
-            id: 'tr_m1',
+            id: 'tr_m2',
             senderId: 'trung',
-            text: 'Bâng ơi mày về tới nhà chưa? Nãy tan học trời mưa to quá tao thấy mặt mày cắt không còn giọt máu lúc mở ngăn bàn, có chuyện gì thế?',
+            text: 'Nãy tan học trời mưa to tao thấy mặt mày trắng bệch lúc móc ngăn bàn. Có chuyện gì thế?',
             timestamp: '20:14',
           },
         ],
         choices: [
           {
             id: 'tr_c1_a',
-            label: 'Trung ơi tao nhặt được điện thoại của Six trong ngăn bàn kèm giấy đe dọa!',
+            label: 'Trung ơi tao nhặt được máy của Six trong ngăn bàn. Màn hình nứt, có giấy đe dọa.',
             tone: 'calm',
             nextNodeId: 'trung_explain',
             trustDelta: { trung: 10 },
           },
           {
             id: 'tr_c1_b',
-            label: 'Đừng nói ai nhé, tao cần mày giúp tra mật khẩu điện thoại của Six.',
+            label: 'Im lặng đừng kể ai. Mày nhớ hồi tháng 10 ngày nào Six tự dưng đổi tính không?',
             tone: 'deduction',
             nextNodeId: 'trung_explain',
             trustDelta: { trung: 5 },
@@ -255,52 +361,45 @@ export const EP1_THREADS: ChatThreadDefinition[] = [
       trung_explain: {
         id: 'trung_explain',
         messages: [
-          {
-            id: 'tr_m2',
-            senderId: 'trung',
-            text: 'CÁI GÌ CƠ?! Điện thoại của Six á?! Vãi chưởng thật sự, tao đã nghi vụ này không phải bỏ nhà đi bình thường rồi!',
-            timestamp: '20:15',
-          },
-          {
-            id: 'tr_m3',
-            senderId: 'trung',
-            text: 'Mà khoan, màn hình khóa đòi 6 số đúng không? Tao nhớ rõ lắm: hồi tháng 10 Six không phải đột nhiên chán mày đâu. Đúng tối 18/10 sau buổi đi quay ngoại cảnh CLB Truyền thông về là nó lạ hẳn, hôm sau cứ lấm lét nhìn ra cổng phụ 443!',
-            timestamp: '20:16',
-            clueId: 'clue_1810_shift',
-          },
+          { id: 'tr_m3', senderId: 'trung', text: 'Vãi thật hả mày?! Máy Six á?!', timestamp: '20:15' },
           {
             id: 'tr_m4',
             senderId: 'trung',
-            text: 'Mày lướt lại tin nhắn cũ của mày với Six ngày 18/10 xem! Mở được máy rồi báo tao ngay, tao có tool đọc lại tọa độ GPS ngoại tuyến từ bộ nhớ cache đấy.',
+            text: 'Tao nói rồi, vụ này éo phải bỏ nhà đi bình thường đâu!',
+            timestamp: '20:15',
+          },
+          {
+            id: 'tr_m5',
+            senderId: 'trung',
+            text: 'Mà nhắc vụ tháng 10... tao nhớ như in luôn. Đúng tối 18/10 sau hôm CLB đi quay ngoại cảnh về là mặt nó cứ như gặp ma.',
+            timestamp: '20:16',
+          },
+          {
+            id: 'tr_m6',
+            senderId: 'trung',
+            text: 'Mày lội lại tin nhắn cũ với nó coi thử xem. Mở được máy nó thì hú tao, tao có tool đọc lại cache GPS ngoại tuyến.',
             timestamp: '20:16',
           },
         ],
         waitForFlag: {
           flag: 'phone_unlocked',
           resumeNodeId: 'trung_after_unlock',
-          hintBanner: 'Mở khóa Máy Six để nhờ Hà Văn Trung hỗ trợ kỹ thuật tiếp.',
         },
       },
       trung_after_unlock: {
         id: 'trung_after_unlock',
         messages: [
+          { id: 'tr_m7', senderId: 'trung', text: 'Mở được rồi hả?! Quá đỉnh!', timestamp: '20:30' },
           {
-            id: 'tr_m5',
+            id: 'tr_m8',
             senderId: 'trung',
-            text: 'Ngon lành! Mở được máy rồi à? Mày nhớ xem kỹ trang Nguyễn Huệ Confession với tin nhắn cũ trong máy Six nha.',
-            timestamp: '20:30',
-          },
-          {
-            id: 'tr_m6',
-            senderId: 'trung',
-            text: 'Hôm trước bài Confession #4439 chửi mày rõ ràng là người quen viết, tao có cãi nhau dưới comment đó. Soi kỹ cách gõ chữ xem trúng ai không!',
+            text: 'Nãy trong nhóm khối 12 tao thấy con Nhàn đáng nghi vãi. Nó vừa gõ câu gì đó xong xóa vội, mày soi thử tin nhắn của nó trong máy Six đi!',
             timestamp: '20:31',
           },
         ],
         waitForFlag: {
           flag: 'note_secret_unlocked',
           resumeNodeId: 'trung_gps_ready',
-          hintBanner: 'Tiếp tục điều tra Confession, Đặng Gia Huy và giải mã Ghi chú mật của Six.',
         },
       },
       trung_gps_ready: {
@@ -309,20 +408,21 @@ export const EP1_THREADS: ChatThreadDefinition[] = [
         triggerNotification: {
           phone: 'phuonganh',
           app: 'map',
-          title: 'Đã khôi phục cache GPS!',
-          body: 'Hà Văn Trung vừa khôi phục 4 điểm Ping GPS đêm 12/12 trong App Bản Đồ trên Máy Six.',
+          title: 'Hà Văn Trung vừa khôi phục cache GPS!',
+          body: 'Dữ liệu định vị đêm 12/12 đã mở khóa trong Bản đồ GPS trên Máy Six.',
         },
         messages: [
+          { id: 'tr_m9', senderId: 'trung', text: 'Bâng ơi XONG RỒI!!', timestamp: '21:18' },
           {
-            id: 'tr_m7',
+            id: 'tr_m10',
             senderId: 'trung',
-            text: 'Bâng ơi tao vừa chạy script trích xuất bộ nhớ đệm định vị trên máy Six xong rồi! Dù bị tháo SIM, hệ điều hành vẫn kịp lưu 4 điểm Ping GPS đêm 12/12 từ cổng THPT Nguyễn Huệ ra hướng KCN Đông Xuyên!',
+            text: 'Tao rút được 4 điểm Ping GPS đêm 12/12 từ cache máy Six rồi! Mở Bản đồ GPS bên máy Six coi đi.',
             timestamp: '21:18',
           },
           {
-            id: 'tr_m8',
+            id: 'tr_m11',
             senderId: 'trung',
-            text: 'Mày mở App Ghi Âm nghe kỹ file dài 47 giây lúc 20:41, rồi đối chiếu tiếng môi trường với 3 khu vực khoanh vùng trên Bản Đồ Vũng Tàu nhé! Chú ý đừng vội tin ai — tao nghe đồn quanh khu Đông Xuyên dính tới xã hội đen thật đấy...',
+            text: 'Nó bị chở từ cổng phụ 443 chạy thẳng đường 30/4 ra hướng KCN Đông Xuyên rồi mất sóng luôn! Nghe kỹ file ghi âm 00:47 trong máy Six coi có tiếng động gì quanh đó không!',
             timestamp: '21:19',
           },
         ],
@@ -331,7 +431,7 @@ export const EP1_THREADS: ChatThreadDefinition[] = [
   },
 
   // =========================================================================
-  // MÁY LAI BÂNG — 3. SIX (LỊCH SỬ CHAT CŨ — CHỨA MANH MỐI 18/10)
+  // MÁY LAI BÂNG — 4. SIX (HỒI ỨC NGỌT NGÀO → VẾT NỨT 18/10 → CHIA TAY 21/10)
   // =========================================================================
   {
     id: 'minh_phuonganh_history',
@@ -342,40 +442,75 @@ export const EP1_THREADS: ChatThreadDefinition[] = [
     avatarId: 'phuonganh',
     staticMessages: [
       {
+        id: 'pa_old_0a',
+        senderId: 'phuonganh',
+        text: 'Ê Bâng ơi tấm anh chụp em ở Bãi Trước đẹp xỉu luôn á, em cài làm hình nền liền nha 🥰',
+        timestamp: '02/10/2026 — 19:05',
+      },
+      {
+        id: 'pa_old_0b',
+        senderId: 'minh',
+        text: 'Mẫu xinh sẵn rồi chụp góc nào chả đẹp. Mà cái vòng bạc ngôi sao đeo vừa tay không?',
+        timestamp: '02/10/2026 — 19:07',
+      },
+      {
+        id: 'pa_old_0c',
+        senderId: 'phuonganh',
+        text: 'Vừa in! Em thề không bao giờ tháo ra luôn á, có đi đâu cũng mang theo.',
+        timestamp: '02/10/2026 — 19:08',
+      },
+      {
         id: 'pa_old_1',
         senderId: 'phuonganh',
-        text: 'Bâng ơi nay tan học 5h đợi em ở cổng phụ 443 nha, mình đi ăn bánh khọt rồi ra Bãi Trước hóng gió!',
+        text: 'Bâng ơi nay tan học 5h đợi em cổng phụ 443 nha, thèm bánh khọt quá trời!',
         timestamp: '17/10/2026 — 15:20',
       },
       {
         id: 'pa_old_2',
         senderId: 'minh',
-        text: 'Ok công chúa, anh đứng sẵn gốc phượng đợi nhé.',
+        text: 'Ok công chúa, đứng sẵn gốc phượng đợi nè.',
         timestamp: '17/10/2026 — 15:22',
       },
       {
         id: 'pa_old_3',
         senderId: 'phuonganh',
-        text: 'Chiều nay em đi quay ngoại cảnh với CLB Truyền thông gần khu Đông Xuyên, khoảng 7h tối em về qua cổng phụ gặp anh nha.',
+        text: 'Chiều nay em đi quay ngoại cảnh với CLB gần khu Đông Xuyên, tầm 7h em về ngang cổng phụ gặp anh nha.',
         timestamp: '18/10/2026 — 14:10',
       },
       {
         id: 'pa_old_4',
         senderId: 'phuonganh',
-        text: 'BÂNG ƠI! ANH VỀ NHÀ NGAY ĐI! ĐỪNG RA CỔNG PHỤ NỮA! QUÊN CHUYỆN HỒI CHIỀU EM NÓI ĐI, LÀM ƠN ĐỪNG HỎI GÌ HẾT!',
+        text: 'BÂNG ƠI!',
         timestamp: '18/10/2026 — 19:22',
-        clueId: 'clue_1810_shift',
+      },
+      {
+        id: 'pa_old_4b',
+        senderId: 'phuonganh',
+        text: 'ANH VỀ NHÀ NGAY ĐI! ĐỪNG ĐỨNG Ở CỔNG PHỤ NỮA!',
+        timestamp: '18/10/2026 — 19:22',
+      },
+      {
+        id: 'pa_old_4c',
+        senderId: 'phuonganh',
+        text: 'Quên chuyện hồi chiều em hẹn đi. Làm ơn đừng hỏi gì hết.',
+        timestamp: '18/10/2026 — 19:23',
       },
       {
         id: 'pa_old_5',
         senderId: 'minh',
-        text: 'Ủa Six?! Em bị sao vậy? Có chuyện gì ở Đông Xuyên à? Sao anh gọi em không bắt máy?!',
-        timestamp: '18/10/2026 — 19:24',
+        text: 'Ủa Six?! Em bị sao vậy? Ở Đông Xuyên có chuyện gì à? Sao anh gọi 3 cuộc em không bắt máy?!',
+        timestamp: '18/10/2026 — 19:25',
       },
       {
         id: 'pa_old_6',
         senderId: 'phuonganh',
-        text: 'Mình chia tay đi Bâng. Em chán rồi. Đừng nhắn tin hay lại gần em ở trường nữa, phiền phức lắm.',
+        text: 'Mình chia tay đi Bâng. Em chán rồi.',
+        timestamp: '21/10/2026 — 07:05',
+      },
+      {
+        id: 'pa_old_6b',
+        senderId: 'phuonganh',
+        text: 'Đừng nhắn tin hay lại gần em ở trường nữa. Phiền lắm.',
         timestamp: '21/10/2026 — 07:05',
       },
       {
@@ -388,13 +523,13 @@ export const EP1_THREADS: ChatThreadDefinition[] = [
   },
 
   // =========================================================================
-  // MÁY LAI BÂNG — 4. NGUYỄN LÊ HƯƠNG NHÀN (BẠN THÂN — RED HERRING)
+  // MÁY LAI BÂNG — 5. NGUYỄN LÊ HƯƠNG NHÀN (ĐẤU TRÍ 3 VÒNG CÓ CÂU BẪY!)
   // =========================================================================
   {
     id: 'minh_nhan',
     phone: 'minh',
     title: 'Nguyễn Lê Hương Nhàn',
-    subtitle: 'Lớp 12A3 • Bạn thân Six',
+    subtitle: '12A3 • Bạn thân Six',
     participantIds: ['minh', 'nhan'],
     avatarId: 'nhan',
     unlockFlag: 'phone_unlocked',
@@ -403,70 +538,150 @@ export const EP1_THREADS: ChatThreadDefinition[] = [
       nhan_start: {
         id: 'nhan_start',
         messages: [
-          {
-            id: 'nh_m1',
-            senderId: 'nhan',
-            text: 'Lại là ông à Lai Bâng? Ông chưa làm khổ Six đủ sao mà còn mặt mũi nhắn tin cho tôi?',
-            timestamp: '20:32',
-          },
+          { id: 'nh_m1', senderId: 'nhan', text: 'Gì nữa đây Lai Bâng?', timestamp: '20:32' },
           {
             id: 'nh_m2',
             senderId: 'nhan',
-            text: 'Tôi khai rõ với công an rồi: tối 12/12 lúc 20:00 tôi với Six còn ngồi nói chuyện ở quán trà sữa đối diện đường Bình Giã, nó bảo mệt mỏi vì bị ông bám đuôi nên muốn đi xa vài ngày. Giờ biến khỏi tin nhắn tôi đi!',
+            text: 'Chửi trong nhóm khối chưa đã hay sao còn nhắn riêng cho tôi?',
+            timestamp: '20:32',
+          },
+          {
+            id: 'nh_m3',
+            senderId: 'nhan',
+            text: 'Tôi khai với công an rồi: 20:00 tối 12/12 tôi với Six còn ngồi quán trà sữa. Nó bảo mệt vì bị ông làm phiền nên muốn đi xa vài bữa.',
             timestamp: '20:33',
           },
         ],
         choices: [
           {
             id: 'nh_c1_a',
-            label: 'Hương Nhàn bình tĩnh nghe tôi nói — Six không bỏ nhà đi, cô ấy đang gặp nguy hiểm thật sự!',
-            tone: 'empathetic',
-            nextNodeId: 'nhan_defensive',
-            trustDelta: { nhan: 5 },
+            label: 'Cô thôi diễn đi Nhàn. Tôi biết chính cô viết bài Confession #4439 vu khống tôi.',
+            tone: 'aggressive',
+            nextNodeId: 'nhan_challenge_proof',
+            trustDelta: { nhan: -5 },
           },
           {
             id: 'nh_c1_b',
-            label: 'Cô đang nói dối! Tối 12/12 cô không hề ngồi với Six lúc 20:00 đúng không?',
-            tone: 'aggressive',
-            nextNodeId: 'nhan_defensive',
-            trustDelta: { nhan: -10 },
-            suspicionDelta: { nhan: 5 },
+            label: 'Nhàn à, Six đang gặp nguy hiểm thật sự. Cô nói thật đi, bài #4439 là do cô đăng đúng không?',
+            tone: 'empathetic',
+            nextNodeId: 'nhan_challenge_proof',
+            trustDelta: { nhan: 5 },
           },
         ],
       },
-      nhan_defensive: {
-        id: 'nhan_defensive',
+      nhan_challenge_proof: {
+        id: 'nhan_challenge_proof',
         messages: [
+          { id: 'nh_m4', senderId: 'nhan', text: 'Haha bị điên à?', timestamp: '20:34' },
           {
-            id: 'nh_m3',
+            id: 'nh_m5',
             senderId: 'nhan',
-            text: 'Nói nhảm cái gì thế? Bằng chứng đâu mà ông dám vu khống tôi nói dối? Nếu không có gì chứng minh thì đừng có làm phiền tôi nữa... !',
-            timestamp: '20:34',
-          },
-        ],
-        waitForFlag: {
-          flag: 'deduction_confession_solved',
-          resumeNodeId: 'nhan_confront',
-          hintBanner: 'Cần bằng chứng vạch mặt Hương Nhàn: Ghim Confession #4439 + Tin nhắn Hương Nhàn trên máy Six rồi Nối dây đỏ trên Bảng Manh Mối!',
-        },
-      },
-      nhan_confront: {
-        id: 'nhan_confront',
-        messages: [
-          {
-            id: 'nh_m4',
-            senderId: 'system',
-            text: 'Suy luận Bảng Manh Mối đã sẵn sàng — Bạn có thể vạch mặt chủ nhân bài Confession #4439.',
-            timestamp: '20:40',
+            text: 'Ngon chỉ ra xem chi tiết NÀO trong bài #4439 chứng minh là tôi viết? Không nói được thì biến!',
+            timestamp: '20:35',
           },
         ],
         choices: [
           {
+            id: 'nh_trap_1',
+            label: 'Vì cả lớp ai cũng biết cô ghét tôi từ hồi chia tay Six!',
+            tone: 'calm',
+            nextNodeId: 'nhan_trap_fail_1',
+            trustDelta: { nhan: -5 },
+          },
+          {
+            id: 'nh_trap_2',
+            label: 'Vì bài đăng lúc 21:14 tối 13/12, giờ đó cô đang online Facebook!',
+            tone: 'calm',
+            nextNodeId: 'nhan_trap_fail_2',
+            trustDelta: { nhan: -5 },
+          },
+          {
             id: 'nh_c2_deduct',
-            label: '[VẠCH MẶT] "Trạm Gío" và dấu "... !" — Chính cô viết bài Confession #4439 vu khống tôi rồi thu hồi 4 tin nhắn tối 13/12 đúng không?!',
+            label: 'Lỗi gõ sai chữ "Trạm Gío" và dấu "... !" — y hệt từng chữ cô nhắn cho Six tối 10/12!',
             tone: 'deduction',
-            requiredFlag: 'deduction_confession_solved',
+            nextNodeId: 'nhan_round2_deny',
+            setFlags: ['deduction_confession_solved'],
+            unlockClueIds: ['clue_confession_4439', 'clue_nhan_typing'],
+          },
+        ],
+      },
+      nhan_trap_fail_1: {
+        id: 'nhan_trap_fail_1',
+        messages: [
+          {
+            id: 'nh_tf1',
+            senderId: 'nhan',
+            text: 'Suy diễn vớ vẩn! Ghét ông là viết Confession à? Không có bằng chứng rõ ràng từ bài viết thì im đi!',
+            timestamp: '20:36',
+          },
+        ],
+        nextNodeId: 'nhan_retry_prompt',
+      },
+      nhan_trap_fail_2: {
+        id: 'nhan_trap_fail_2',
+        messages: [
+          {
+            id: 'nh_tf2',
+            senderId: 'nhan',
+            text: '21h tối cả trường Nguyễn Huệ ai chả cầm điện thoại? Đọc kỹ lại bài #4439 với tin nhắn xem đi rồi hãy nói chuyện!',
+            timestamp: '20:36',
+          },
+        ],
+        nextNodeId: 'nhan_retry_prompt',
+      },
+      nhan_retry_prompt: {
+        id: 'nhan_retry_prompt',
+        messages: [
+          { id: 'nh_rt', senderId: 'nhan', text: 'Nào, có bằng chứng thật không?', timestamp: '20:37' },
+        ],
+        choices: [
+          {
+            id: 'nh_c2_deduct_retry',
+            label: 'Lỗi gõ sai chữ "Trạm Gío" và dấu "... !" — y hệt từng chữ cô nhắn cho Six tối 10/12!',
+            tone: 'deduction',
+            nextNodeId: 'nhan_round2_deny',
+            setFlags: ['deduction_confession_solved'],
+            unlockClueIds: ['clue_confession_4439', 'clue_nhan_typing'],
+          },
+          {
+            id: 'nh_retry_wait',
+            label: 'Đợi tôi kiểm tra lại bài Confession #4439 và tin nhắn máy Six đã.',
+            tone: 'calm',
+            nextNodeId: 'nhan_challenge_proof',
+          },
+        ],
+      },
+      nhan_round2_deny: {
+        id: 'nhan_round2_deny',
+        messages: [
+          { id: 'nh_m6', senderId: 'nhan', text: '...Gì?', timestamp: '20:38' },
+          {
+            id: 'nh_m7',
+            senderId: 'nhan',
+            text: 'Ông lấy đâu ra tin nhắn riêng của tôi với Six?!',
+            timestamp: '20:39',
+          },
+          {
+            id: 'nh_m8',
+            senderId: 'nhan',
+            text: 'Khoan đã — gõ sai chính tả thì trùng hợp thôi! Đầy đứa bấm nhầm chữ Gío, mắc gì đổ cho tôi?!',
+            timestamp: '20:39',
+          },
+        ],
+        choices: [
+          {
+            id: 'nh_c3_killshot',
+            label: 'Trùng hợp sao đúng khung 21:02–21:15 tối 13/12 cô lại thu hồi liên tiếp 4 tin nhắn trong máy Six ngay lúc bài #4439 lên sóng?!',
+            tone: 'deduction',
             nextNodeId: 'nhan_breakdown',
+            suspicionDelta: { nhan: -20 },
+          },
+          {
+            id: 'nh_c3_soft',
+            label: 'Nhàn ơi tôi biết cô vừa xóa 4 tin nhắn tối 13/12. Tôi không báo trường đâu, cô chỉ cần nói thật tối 12/12 cô thấy gì thôi!',
+            tone: 'empathetic',
+            nextNodeId: 'nhan_breakdown',
+            trustDelta: { nhan: 15 },
             suspicionDelta: { nhan: -20 },
           },
         ],
@@ -478,48 +693,55 @@ export const EP1_THREADS: ChatThreadDefinition[] = [
           phone: 'minh',
           app: 'messenger',
           title: 'Tin nhắn mới từ Đặng Gia Huy & Đại Úy Bốp Bốp',
-          body: 'Manh mối mới về hẻm cổng phụ 443 đã mở khóa hai cuộc đối thoại quan trọng!',
+          body: 'Đầu mối mới về tối 12/12 vừa mở ra 2 cuộc trò chuyện trên Máy Lai Bâng.',
         },
         messages: [
+          { id: 'nh_m9', senderId: 'nhan', text: 'Thôi được rồi... đừng nói nữa...', timestamp: '20:41' },
           {
-            id: 'nh_m5',
+            id: 'nh_m10',
             senderId: 'nhan',
-            text: '...Làm sao... làm sao ông biết?! Ông đang giữ điện thoại của Six à?!',
+            text: 'Là tôi viết bài #4439 đấy! Hôm 10/12 tôi thấy nó lén chuyển mấy triệu cho thằng đàn anh lạ mặt ở Trạm Gió mà giấu tôi.',
             timestamp: '20:41',
           },
           {
-            id: 'nh_m6',
+            id: 'nh_m11',
             senderId: 'nhan',
-            text: 'Được rồi!! Tôi nhận! Là tôi viết bài #4439 đấy! Hôm 10/12 tôi thấy nó lén chuyển mấy triệu cho một thằng đàn anh lạ mặt ở Trạm Gió mà giấu tôi, tôi vừa ghen tị vừa tức nên viết bài bóc phốt cho bõ ghét... Tôi thề tôi không ngờ nó mất tích thật!!',
+            text: 'Tôi vừa ghen vừa tức nên viết bóc phốt cho bõ ghét. Tôi thề tôi không ngờ nó mất tích thật!!',
             timestamp: '20:42',
           },
           {
-            id: 'nh_m7',
+            id: 'nh_m12',
             senderId: 'nhan',
-            text: 'Vì sợ công an truy ra bài Confession nên tôi mới bịa chuyện gặp nó lúc 20:00! Sự thật là lúc 19:50 tối 12/12, lúc tôi đi ngang cổng phụ 443 Bùi Thiện Ngộ trú mưa, tôi thấy Six đang vội vã đi vào con hẻm tối bên hông trường — VÀ NGƯỜI GỌI NÓ RA ĐÓ MẶC ÁO KHOÁC CLB TRUYỀN THÔNG!',
+            text: 'Tôi cũng bịa chuyện ngồi với nó lúc 20:00 để khỏi bị hỏi tới. Sự thật là 19:50 tối 12/12 tôi trú mưa gần cổng phụ 443...',
             timestamp: '20:43',
           },
           {
-            id: 'nh_m8',
+            id: 'nh_m13',
             senderId: 'nhan',
-            text: 'Bâng ơi tôi xin lỗi ông... Tôi hối hận lắm rồi. Ông đi hỏi Đặng Gia Huy đi! Cả tối đó chỉ có thằng Huy ở lại phòng CLB Truyền thông với Six thôi!',
+            text: 'Tôi thấy Six đi vội vô con hẻm tối bên hông trường. Có một thằng mặc ÁO KHOÁC CLB TRUYỀN THÔNG đứng vẫy nó ở đầu hẻm!',
+            timestamp: '20:43',
+          },
+          {
+            id: 'nh_m14',
+            senderId: 'nhan',
+            text: 'Bâng ơi tôi xin lỗi ông... Đi hỏi Đặng Gia Huy đi! Cả tối đó chỉ có thằng Huy ở phòng CLB với Six thôi!',
             timestamp: '20:44',
           },
         ],
         choices: [
           {
-            id: 'nh_c3_a',
-            label: 'Cô tự giữ kín chuyện này đừng xóa thêm gì nữa. Tôi sẽ đi tìm Đặng Gia Huy ngay.',
+            id: 'nh_c4_a',
+            label: 'Cô giữ kín chuyện này đừng xóa thêm gì nữa. Tôi đi hỏi Đặng Gia Huy ngay.',
             tone: 'calm',
             nextNodeId: 'nhan_end',
-            trustDelta: { nhan: 15 },
+            trustDelta: { nhan: 10 },
           },
           {
-            id: 'nh_c3_b',
-            label: 'Cô biết bài Confession của cô suýt phá hỏng cuộc điều tra không?! Đừng cản đường tôi nữa.',
+            id: 'nh_c4_b',
+            label: 'Bài Confession của cô suýt phá nát vụ này rồi đấy. Biến khỏi mắt tôi đi.',
             tone: 'aggressive',
             nextNodeId: 'nhan_end',
-            trustDelta: { nhan: -5 },
+            trustDelta: { nhan: -10 },
           },
         ],
       },
@@ -527,9 +749,9 @@ export const EP1_THREADS: ChatThreadDefinition[] = [
         id: 'nhan_end',
         messages: [
           {
-            id: 'nh_m9',
+            id: 'nh_m15',
             senderId: 'nhan',
-            text: 'Tôi biết lỗi rồi... Có bất cứ chuyện gì ở lớp 12A3 tôi sẽ báo ông ngay. Làm ơn tìm thấy Six bình an nhé Bâng.',
+            text: 'Tôi hối hận lắm rồi... Làm ơn tìm được Six bình an nhé Bâng.',
             timestamp: '20:45',
           },
         ],
@@ -538,7 +760,7 @@ export const EP1_THREADS: ChatThreadDefinition[] = [
   },
 
   // =========================================================================
-  // MÁY LAI BÂNG — 5. ĐẶNG GIA HUY (HỘI TRƯỞNG CLB TRUYỀN THÔNG)
+  // MÁY LAI BÂNG — 6. ĐẶNG GIA HUY (TỰ GÕ 18:55 + ĐỘT NHẬP PHÒNG CLB BẰNG ĐÈN PIN!)
   // =========================================================================
   {
     id: 'minh_huy',
@@ -553,23 +775,24 @@ export const EP1_THREADS: ChatThreadDefinition[] = [
       huy_start: {
         id: 'huy_start',
         messages: [
+          { id: 'hy_m1', senderId: 'huy', text: 'Ê Bâng.', timestamp: '20:46' },
           {
-            id: 'hy_m1',
+            id: 'hy_m2',
             senderId: 'huy',
-            text: 'Chào Bâng. Nghe nói cậu vẫn đang tự tìm Six à? Có cần mình hỗ trợ gì không? Mấy hôm nay cả CLB Truyền thông ai cũng rối bời hết cả lên.',
+            text: 'Nghe nói cậu vẫn tự đi hỏi khắp nơi vụ Six à? Có manh mối gì mới chưa, cần CLB phụ không?',
             timestamp: '20:46',
           },
         ],
         choices: [
           {
             id: 'hy_c1_a',
-            label: 'Huy cho mình hỏi thật: tối 12/12 từ 19:45 đến 20:00 cậu chính xác đang ở đâu?',
+            label: 'Hỏi thật nhé Huy: tối 12/12 từ 19:45 tới 20:00 cậu chính xác ở đâu?',
             tone: 'calm',
             nextNodeId: 'huy_send_alibi',
           },
           {
             id: 'hy_c1_b',
-            label: 'Có nhân chứng thấy áo khoác CLB Truyền thông dẫn Six ra hẻm 443 lúc 19:50. Cậu giải thích sao?',
+            label: '19:50 tối 12/12 có người thấy áo khoác CLB Truyền thông dụ Six vào hẻm 443. Giải thích đi.',
             tone: 'aggressive',
             nextNodeId: 'huy_send_alibi',
             suspicionDelta: { huy: 10 },
@@ -583,48 +806,82 @@ export const EP1_THREADS: ChatThreadDefinition[] = [
         triggerNotification: {
           phone: 'minh',
           app: 'gallery',
-          title: 'Đã lưu ảnh ngoại phạm của Đặng Gia Huy',
-          body: 'Mở Thư viện Ảnh máy Lai Bâng, bật Đảo Sáng (Enhance) và soi kỹ hậu cảnh bức ảnh!',
+          title: 'Đã lưu ảnh của Đặng Gia Huy',
+          body: 'Ảnh vừa lưu vào Thư viện Ảnh trên Máy Lai Bâng.',
         },
         messages: [
+          { id: 'hy_m3', senderId: 'huy', text: 'Khoan đã, cậu nghi tôi á? Hơi quá rồi đấy Bâng.', timestamp: '20:47' },
           {
-            id: 'hy_m2',
+            id: 'hy_m4',
             senderId: 'huy',
-            text: 'Khoan đã Bâng, cậu nghi ngờ mình sao? Hơi quá rồi đấy! Lúc 19:55 mình vẫn đang ở tầng 3 khóa cửa phòng CLB Truyền thông dọn máy quay đây này.',
+            text: '19:55 tối đó tôi vẫn ở tầng 3 khóa cửa phòng CLB dọn máy quay đây này.',
             timestamp: '20:47',
           },
           {
-            id: 'hy_m3',
+            id: 'hy_m5',
             senderId: 'huy',
-            text: 'Mình còn chụp ảnh gửi vào nhóm ban quản trị CLB để báo đã tắt điện khóa cửa lúc 19:55 nè. Cậu xem đi rồi hãy kết tội người khác.',
+            text: 'Tôi còn chụp ảnh gửi ban quản trị báo tắt điện lúc 19:55 nè. Nhìn cho kỹ đi rồi hãy kết tội!',
             timestamp: '20:47',
             image: './assets/clues/huy_alibi_selfie.jpg',
-            imageCaption: 'Ảnh ngoại phạm của Đặng Gia Huy (Ghi chú: 19:55 tối 12/12)',
+            imageCaption: 'Ảnh ngoại phạm của Đặng Gia Huy ("19:55")',
+          },
+        ],
+        inputChallenge: {
+          prompt: 'Soi kỹ ảnh trong Thư viện Ảnh (bật Đảo Sáng) — Nhập giờ THẬT hiển thị ở hậu cảnh bức ảnh:',
+          placeholder: 'Ví dụ: 19:55',
+          acceptedAnswers: ['18:55', '1855', '18h55'],
+          wrongReplyText:
+            'Đặng Gia Huy cười khẩy: "Nhìn nhầm rồi bạn ơi! Mở Thư viện Ảnh bật Đảo Sáng soi kỹ cái máy in sau lưng tôi xem có thấy gì lạ không đã!"',
+          successPlayerText:
+            'Đừng xạo nữa Huy! Màn hình máy in sau lưng cậu hiện rõ 18:55 chứ không phải 19:55!',
+          nextNodeId: 'huy_excuse_printer',
+          setFlags: ['hotspot_huy_clock'],
+          unlockClueIds: ['clue_huy_clock'],
+          suspicionDelta: { huy: 15 },
+        },
+      },
+      huy_excuse_printer: {
+        id: 'huy_excuse_printer',
+        setFlags: ['huy_lied_about_printer'],
+        messages: [
+          { id: 'hy_e1', senderId: 'huy', text: '...', timestamp: '20:54' },
+          { id: 'hy_e2', senderId: 'huy', text: 'Haha, tưởng gì to tát lắm.', timestamp: '20:55' },
+          {
+            id: 'hy_e3',
+            senderId: 'huy',
+            text: 'Cái đồng hồ máy in cũ trong phòng CLB bị chạy chậm đúng 1 tiếng từ tháng trước rồi Bâng ơi.',
+            timestamp: '20:55',
+          },
+          {
+            id: 'hy_e4',
+            senderId: 'huy',
+            text: 'Không tin cậu cứ lên thẳng phòng CLB tầng 3 mà tự kiểm tra. Tôi bận ôn bài rồi, khỏi nhắn nữa!',
+            timestamp: '20:56',
           },
         ],
         waitForFlag: {
-          flag: 'deduction_huy_solved',
-          resumeNodeId: 'huy_confront',
-          hintBanner: 'Nhận thêm CCTV từ Đại Úy Bốp Bốp → Soi Đảo Sáng cả 2 ảnh trong Thư viện Ảnh → Nối dây đỏ trên Bảng Manh Mối!',
+          flag: 'flashlight_scene_completed',
+          resumeNodeId: 'huy_confront_final',
         },
       },
-      huy_confront: {
-        id: 'huy_confront',
+      huy_confront_final: {
+        id: 'huy_confront_final',
         messages: [
           {
-            id: 'hy_m4',
+            id: 'hy_f1',
             senderId: 'system',
-            text: 'Bạn đã bóc trần đồng hồ máy in 18:55 và biển số bán tải 72C-419.83 tại hẻm 443!',
-            timestamp: '20:58',
+            text: 'Bạn vừa rời khỏi phòng CLB tầng 3 cùng 4 vật chứng không thể chối cãi.',
+            timestamp: '21:11',
           },
         ],
         choices: [
           {
             id: 'hy_c2_deduct',
-            label: '[BẮT THÓP] Đồng hồ máy in sau lưng cậu chỉ 18:55 chứ không phải 19:55! Còn 19:52 camera hẻm 443 quay rõ áo khoác CLB đứng cạnh chiếc bán tải đen 72C-419.83!',
+            label: '[ĐẬP BẰNG CHỨNG] Đồng hồ máy in chạy đúng từng giây! Tủ thẻ nhớ bị cạy còn kẹt chỉ áo cậu — và tôi vừa nhặt được giấy nợ 65 triệu với Vũ Mạnh Cường dưới gầm bàn!',
             tone: 'deduction',
-            requiredFlag: 'deduction_huy_solved',
             nextNodeId: 'huy_confession',
+            setFlags: ['deduction_huy_solved'],
+            suspicionDelta: { huy: 20, cuong: 15 },
           },
         ],
       },
@@ -634,52 +891,48 @@ export const EP1_THREADS: ChatThreadDefinition[] = [
         triggerNotification: {
           phone: 'minh',
           app: 'messenger',
-          title: 'Đầu mối mới: Vũ Mạnh Cường & Giáp Phương Em',
-          body: 'Kiểm tra Ví Điện Tử trên máy Six và đối thoại với Vũ Mạnh Cường / Giáp Phương Em!',
+          title: 'Tin nhắn mới: Giáp Phương Em & Vũ Mạnh Cường',
+          body: 'Đầu mối mới đã kích hoạt 2 cuộc hội thoại quan trọng trên Máy Lai Bâng.',
         },
         messages: [
-          {
-            id: 'hy_m5',
-            senderId: 'huy',
-            text: '...',
-            timestamp: '20:59',
-          },
-          {
-            id: 'hy_m6',
-            senderId: 'huy',
-            text: 'Đừng... đừng báo Đại Úy Bốp Bốp ngay Bâng ơi! Tụi nó sẽ giết bố mình mất!!',
-            timestamp: '21:00',
-          },
-          {
-            id: 'hy_m7',
-            senderId: 'huy',
-            text: 'Bố mình dính nợ nặng lãi của băng thằng Vũ Mạnh Cường ngoài đường Bình Giã. Chiều 12/12 thằng Cường chặn mình ngoài ngã tư 30/4, nó dí dao bắt mình phải mở tủ sắt phòng CLB trộm thẻ nhớ của Six và nhắn dụ Six ra hẻm cổng phụ 443 lúc 19:50!',
-            timestamp: '21:01',
-          },
+          { id: 'hy_m6', senderId: 'huy', text: 'CÁI GÌ?!', timestamp: '21:12' },
+          { id: 'hy_m7', senderId: 'huy', text: 'Cậu lẻn vô phòng CLB thật à?! ĐỪNG ĐƯA TỜ GIẤY NỢ ĐÓ CHO ĐẠI ÚY BỐP BỐP!!', timestamp: '21:12' },
           {
             id: 'hy_m8',
             senderId: 'huy',
-            text: 'Mình thề mình tưởng tụi nó chỉ đòi thẻ nhớ rồi thả nó đi!! Ai ngờ vừa bước vào hẻm 443, hai thằng trên chiếc bán tải 72C-419.83 nhảy xuống bịt miệng kéo Six lên xe luôn! Mình sợ quá nên sửa giờ bức ảnh chụp từ 18:55 để tự cứu thân...',
-            timestamp: '21:02',
+            text: 'Tụi nó sẽ giết bố tôi mất Bâng ơi...',
+            timestamp: '21:13',
           },
           {
             id: 'hy_m9',
             senderId: 'huy',
-            text: 'Mà trước khi bị kéo lên xe, Six hét to lắm — nó bảo nó đã ghi mật khẩu vào mấy lần chuyển khoản cho Vũ Mạnh Cường! Bâng ơi kiểm tra ví điện tử trong máy nó đi!',
-            timestamp: '21:02',
+            text: 'Chiều 12/12 thằng Vũ Mạnh Cường chặn tôi ngoài ngã tư 30/4. Nó dí dao bắt tôi cạy tủ lấy thẻ nhớ của Six rồi nhắn dụ Six ra hẻm 443 lúc 19:50.',
+            timestamp: '21:13',
+          },
+          {
+            id: 'hy_m10',
+            senderId: 'huy',
+            text: 'Tôi thề tôi tưởng tụi nó chỉ lấy thẻ nhớ rồi thả nó về! Ai ngờ vừa bước ra hẻm, hai thằng trên chiếc bán tải đen nhảy xuống bịt miệng kéo Six lên xe luôn!!',
+            timestamp: '21:14',
+          },
+          {
+            id: 'hy_m11',
+            senderId: 'huy',
+            text: 'Trước lúc cửa xe sập lại, Six hét lớn lắm — nó bảo nó đã giấu mật mã trong mấy lần chuyển khoản cho Vũ Mạnh Cường! Bâng kiểm tra ví điện tử trong máy nó đi!',
+            timestamp: '21:14',
           },
         ],
         choices: [
           {
             id: 'hy_c3_a',
-            label: 'Cậu hèn hạ thật đấy Huy. Giữ im lặng và chuẩn bị ra làm nhân chứng khi công an gọi.',
+            label: 'Cậu im lặng 9 ngày suýt hại chết Six rồi đấy Huy. Chuẩn bị ra công an làm nhân chứng đi.',
             tone: 'aggressive',
             nextNodeId: 'huy_aftermath',
             trustDelta: { huy: -10 },
           },
           {
             id: 'hy_c3_b',
-            label: 'Cậu bị ép nhưng giấu chuyện suốt 9 ngày suýt hại chết cô ấy. Nếu muốn chuộc lỗi thì nhớ kỹ xem bọn trên xe nói gì.',
+            label: 'Muốn chuộc lỗi thì nhớ kỹ xem bọn trên chiếc bán tải nói đi đâu.',
             tone: 'calm',
             nextNodeId: 'huy_aftermath',
             trustDelta: { huy: 10 },
@@ -690,10 +943,10 @@ export const EP1_THREADS: ChatThreadDefinition[] = [
         id: 'huy_aftermath',
         messages: [
           {
-            id: 'hy_m10',
+            id: 'hy_m12',
             senderId: 'huy',
-            text: 'Mình chỉ kịp nghe thằng lái xe gào lên: "Chạy thẳng đường 30/4 ra hướng khu cảng!". Bâng ơi cẩn thận thằng Vũ Mạnh Cường, nó không phải học sinh bình thường đâu...',
-            timestamp: '21:03',
+            text: 'Thằng lái xe quát: "Chạy thẳng 30/4 ra hướng khu cảng!". Bâng cẩn thận thằng Cường, tụi nó có đồ thật đấy...',
+            timestamp: '21:15',
           },
         ],
       },
@@ -701,7 +954,7 @@ export const EP1_THREADS: ChatThreadDefinition[] = [
   },
 
   // =========================================================================
-  // MÁY LAI BÂNG — 6. ĐẠI ÚY BỐP BỐP (CÔNG AN HÌNH SỰ P. RẠCH DỪA)
+  // MÁY LAI BÂNG — 7. ĐẠI ÚY BỐP BỐP (TỰ GÕ BIỂN SỐ XE 72C-419.83!)
   // =========================================================================
   {
     id: 'minh_bopbop',
@@ -716,24 +969,25 @@ export const EP1_THREADS: ChatThreadDefinition[] = [
       bb_start: {
         id: 'bb_start',
         messages: [
+          { id: 'bb_m1', senderId: 'bopbop', text: 'Lai Bâng đúng không?', timestamp: '20:48' },
           {
-            id: 'bb_m1',
+            id: 'bb_m2',
             senderId: 'bopbop',
-            text: 'Lai Bâng à? Chú là Đại Úy Bốp Bốp phụ trách địa bàn Rạch Dừa. Gia đình Six có báo cậu đang tự ý hỏi cung bạn học khắp trường. Nhắc trước: đừng làm rối hiện trường điều tra.',
+            text: 'Chú là Đại Úy Bốp Bốp bên địa bàn Rạch Dừa. Gia đình Six báo cậu đang đi hỏi lung tung khắp trường. Đừng làm rối hiện trường điều tra.',
             timestamp: '20:48',
           },
         ],
         choices: [
           {
             id: 'bb_c1_a',
-            label: 'Thưa chú, cháu có nhân chứng khẳng định 19:50 tối 12/12 Six bị dụ ra hẻm cổng phụ 443 Bùi Thiện Ngộ chứ không tự bỏ đi!',
+            label: 'Thưa chú, cháu có nhân chứng thấy Six bị dụ ra hẻm cổng phụ 443 lúc 19:50 tối 12/12, không phải tự bỏ đi!',
             tone: 'calm',
             nextNodeId: 'bb_send_cctv',
             trustDelta: { bopbop: 15 },
           },
           {
             id: 'bb_c1_b',
-            label: 'Chú chỉ xem mỗi camera cổng chính 19:42 nên mới kết luận bỏ nhà đi! Chú kiểm tra camera hẻm cổng phụ 443 chưa?',
+            label: 'Công an chỉ xem mỗi camera cổng chính 19:42 thôi à? Chú kiểm tra camera hẻm 443 chưa?',
             tone: 'aggressive',
             nextNodeId: 'bb_send_cctv',
             trustDelta: { bopbop: -5 },
@@ -747,64 +1001,88 @@ export const EP1_THREADS: ChatThreadDefinition[] = [
         triggerNotification: {
           phone: 'minh',
           app: 'gallery',
-          title: 'Nhận ảnh trích xuất CCTV từ Đại Úy Bốp Bốp',
-          body: 'Mở Thư viện Ảnh máy Lai Bâng → bật Đảo Sáng (Enhance) soi biển số xe bán tải đen!',
+          title: 'Nhận ảnh CCTV hẻm 443 từ Đại Úy Bốp Bốp',
+          body: 'Ảnh trích xuất CAM-04 đã lưu vào Thư viện Ảnh Máy Lai Bâng.',
         },
         messages: [
           {
-            id: 'bb_m2',
+            id: 'bb_m3',
             senderId: 'bopbop',
-            text: 'Chú thích kiểu thẳng thắn bốp bốp như thế. Đúng là lúc 19:52 camera góc hẻm 443 Bùi Thiện Ngộ có bắt được một chiếc bán tải đen dừng bất thường, nhưng mưa mù quá nên bộ phận kỹ thuật đang lọc biển số.',
+            text: 'Chú thích kiểu nói thẳng bốp bốp vậy đấy. 19:52 camera hẻm 443 có bắt được chiếc bán tải đen dừng sát vách trường.',
             timestamp: '20:49',
           },
           {
-            id: 'bb_m3',
+            id: 'bb_m4',
             senderId: 'bopbop',
-            text: 'Chú gửi cậu xem một khung hình cắt để cậu nhận diện xem bóng áo khoác đứng cạnh xe có phải đồng phục trường Nguyễn Huệ không. Đọc được gì báo ngay cho chú!',
+            text: 'Nhưng trời mưa nhòe quá. Cậu soi thử tấm hình này xem có lọc ra nổi biển số chiếc bán tải đen không rồi nhắn lại chú!',
             timestamp: '20:50',
             image: './assets/clues/cctv_gate443.jpg',
-            imageCaption: 'CCTV CAM-04 — Hẻm 443 Bùi Thiện Ngộ (12/12/2026 — 19:52:14)',
+            imageCaption: 'CCTV CAM-04 — Hẻm 443 Bùi Thiện Ngộ (19:52:14)',
+          },
+        ],
+        inputChallenge: {
+          prompt: 'Mở ảnh CCTV trong Thư viện Ảnh, bật Đảo Sáng và nhập chính xác biển số chiếc bán tải đen:',
+          placeholder: 'Ví dụ: 72C-123.45',
+          acceptedAnswers: ['72c-419.83', '72c41983', '72c-41983', '72c 419.83', '419.83', '41983'],
+          wrongReplyText:
+            'Đại Úy Bốp Bốp: "Chưa đúng biển số trong khung hình đâu Bâng. Mở Thư viện Ảnh bật Đảo Sáng phóng to đuôi chiếc bán tải đen nhìn lại đi!"',
+          successPlayerText: 'Cháu lọc sáng đọc rõ rồi thưa chú: Biển số chiếc bán tải đen là 72C-419.83!',
+          nextNodeId: 'bb_plate_confirmed',
+          setFlags: ['hotspot_cctv_plate'],
+          unlockClueIds: ['clue_cctv_plate'],
+          trustDelta: { bopbop: 10 },
+        },
+      },
+      bb_plate_confirmed: {
+        id: 'bb_plate_confirmed',
+        messages: [
+          { id: 'bb_pc1', senderId: 'bopbop', text: '72C-419.83!! Chuẩn xác!', timestamp: '20:56' },
+          {
+            id: 'bb_pc2',
+            senderId: 'bopbop',
+            text: 'Chú cho người tra đăng kiểm ngay. Cậu có thể tự tra thử biển số này trên cổng đăng kiểm BR-VT xem ra công ty nào đứng tên.',
+            timestamp: '20:57',
           },
         ],
         waitForFlag: {
           flag: 'gps_kho4_confirmed',
           resumeNodeId: 'bb_kho4_warning',
-          hintBanner: 'Tiếp tục giải mã CCTV, sao kê Vũ Mạnh Cường, ghi âm 00:47 và khoanh vùng GPS để báo cáo Đại Úy Bốp Bốp.',
         },
       },
       bb_kho4_warning: {
         id: 'bb_kho4_warning',
         messages: [
-          {
-            id: 'bb_m4',
-            senderId: 'bopbop',
-            text: 'KHOAN ĐÃ BÂNG! Cậu vừa báo Cụm Kho Lạnh Số 4 ven Sông Dinh (KCN Đông Xuyên) kèm biển số 72C-419.83 à?!',
-            timestamp: '21:34',
-          },
-          {
-            id: 'bb_m5',
-            senderId: 'bopbop',
-            text: 'Chú nói nghiêm túc với cậu: khu Kho số 4 đó ĐẶC BIỆT NGUY HIỂM. Hai tháng trước đúng ngày 18/10, có một vụ báo mất tích của cựu kế toán Trần Hải Đăng ngay tại dãy kho ven sông Dinh nhưng hiện trường bị tẩy sạch không còn dấu vết.',
-            timestamp: '21:35',
-          },
+          { id: 'bb_m5', senderId: 'bopbop', text: 'KHOAN ĐÃ BÂNG!', timestamp: '21:34' },
           {
             id: 'bb_m6',
             senderId: 'bopbop',
-            text: 'Chú đang xin lệnh khám xét khẩn cấp ngay đêm nay và tra cứu hồ sơ đăng kiểm xe 72C-419.83. Nếu máy Six còn tệp bằng chứng nào trong thư mục Đã Xóa thì giải mã gửi chú ngay — TUYỆT ĐỐI KHÔNG TỰ Ý ĐẾN KHO 4!',
+            text: 'Cậu vừa khoanh vùng Cụm Kho Lạnh Số 4 ven Sông Dinh à?!',
+            timestamp: '21:34',
+          },
+          {
+            id: 'bb_m7',
+            senderId: 'bopbop',
+            text: 'Chỗ đó CỰC KỲ NGUY HIỂM. Đúng tối 18/10 hai tháng trước, cựu kế toán Trần Hải Đăng mất tích ngay dãy kho đó — sáng ra nền xi măng bị tẩy sạch hóa chất!',
+            timestamp: '21:35',
+          },
+          {
+            id: 'bb_m8',
+            senderId: 'bopbop',
+            text: 'Chú đang xin lệnh phong tỏa cảng Đông Xuyên đêm nay. Khôi phục gấp tệp ảnh trong thư mục Đã Xóa gửi chú — TUYỆT ĐỐI KHÔNG TỰ Ý TỚI KHO 4!',
             timestamp: '21:36',
           },
         ],
         choices: [
           {
             id: 'bb_c2_a',
-            label: 'Cháu rõ rồi thưa Đại Úy! Cháu đang nối dữ liệu cuối cùng để giải mã thư mục Đã Xóa gửi ngay cho chú.',
+            label: 'Cháu rõ rồi thưa Đại Úy! Cháu đang mở thư mục Đã Xóa gửi ngay cho chú.',
             tone: 'calm',
             nextNodeId: 'bb_trust_boost',
             trustDelta: { bopbop: 15 },
           },
           {
             id: 'bb_c2_b',
-            label: 'Cấp trên của chú mất 2 tháng không phá nổi vụ 18/10, cháu làm sao chờ được khi Six đang trong tay chúng?!',
+            label: 'Công an mất 2 tháng không phá nổi vụ 18/10, làm sao cháu ngồi yên chờ được?!',
             tone: 'aggressive',
             nextNodeId: 'bb_trust_low',
             trustDelta: { bopbop: -10 },
@@ -815,9 +1093,9 @@ export const EP1_THREADS: ChatThreadDefinition[] = [
         id: 'bb_trust_boost',
         messages: [
           {
-            id: 'bb_m7a',
+            id: 'bb_m9a',
             senderId: 'bopbop',
-            text: 'Tốt! Giữ bình tĩnh là cách duy nhất cứu được con bé. Chú sẽ gửi riêng cho cậu kết quả tra cứu chủ xe 72C-419.83 ngay khi có — nhưng giữ kín miệng đấy, nội bộ vụ này phức tạp hơn cậu tưởng.',
+            text: 'Tốt! Giữ cái đầu lạnh mới cứu được con bé. Chú sẽ gửi riêng cho cậu tên kẻ đứng sau xe 72C-419.83 ngay khi có — nhưng giữ kín miệng đấy.',
             timestamp: '21:37',
           },
         ],
@@ -826,9 +1104,9 @@ export const EP1_THREADS: ChatThreadDefinition[] = [
         id: 'bb_trust_low',
         messages: [
           {
-            id: 'bb_m7b',
+            id: 'bb_m9b',
             senderId: 'bopbop',
-            text: 'Cậu còn là học sinh cấp 3, bọn nó có hung khí thật chứ không phải đánh nhau cổng trường! Ở yên trong nhà, mở xong tệp ảnh thì gửi qua đây.',
+            text: 'Bọn nó có hung khí thật chứ không phải đánh nhau cổng trường! Ở yên trong nhà, khôi phục xong ảnh gửi chú ngay.',
             timestamp: '21:37',
           },
         ],
@@ -837,7 +1115,7 @@ export const EP1_THREADS: ChatThreadDefinition[] = [
   },
 
   // =========================================================================
-  // MÁY LAI BÂNG — 7. GIÁP PHƯƠNG EM (EM GÁI SIX — QUYẾT ĐỊNH SECRET ENDING)
+  // MÁY LAI BÂNG — 8. GIÁP PHƯƠNG EM
   // =========================================================================
   {
     id: 'minh_phuongem',
@@ -852,24 +1130,25 @@ export const EP1_THREADS: ChatThreadDefinition[] = [
       pe_start: {
         id: 'pe_start',
         messages: [
+          { id: 'pe_m1', senderId: 'phuongem', text: 'Anh Bâng ơi...', timestamp: '21:15' },
           {
-            id: 'pe_m1',
+            id: 'pe_m2',
             senderId: 'phuongem',
-            text: 'Anh Bâng... có thật là anh đang tìm chị em không? Mấy bữa nay trên trường tụi nó đồn bài Confession chửi anh ghê lắm, em sợ lắm anh ơi, mẹ em khóc tới nhập viện luôn rồi...',
-            timestamp: '21:05',
+            text: 'Có thật là anh đang đi tìm chị Six không? Mẹ em khóc ngất nhập viện rồi, em sợ quá anh ơi...',
+            timestamp: '21:15',
           },
         ],
         choices: [
           {
             id: 'pe_c1_a',
-            label: 'Phương Em đừng sợ, anh thề sẽ tìm chị về. Bài Confession đó đã bị vạch trần là bịa đặt rồi. Ở nhà gần đây chị có biểu hiện gì lạ không em?',
+            label: 'Phương Em đừng sợ, anh thề sẽ đưa chị về. Bài Confession là bịa đặt hết rồi. Ở nhà dạo trước chị có gì lạ không em?',
             tone: 'empathetic',
             nextNodeId: 'pe_open_up',
             trustDelta: { phuongem: 25 },
           },
           {
             id: 'pe_c1_b',
-            label: 'Em bình tĩnh trả lời nhanh cho anh: chị em có để lại mật khẩu hay vật gì ở nhà không?',
+            label: 'Bình tĩnh trả lời nhanh anh: chị em có để lại mật khẩu hay đồ gì trong phòng không?',
             tone: 'aggressive',
             nextNodeId: 'pe_guarded',
             trustDelta: { phuongem: -5 },
@@ -880,23 +1159,24 @@ export const EP1_THREADS: ChatThreadDefinition[] = [
         id: 'pe_open_up',
         setFlags: ['pe_told_bracelet'],
         messages: [
-          {
-            id: 'pe_m2a',
-            senderId: 'phuongem',
-            text: 'Em biết ngay chị không bao giờ bỏ đi mà!! Từ giữa tháng 10 tới giờ, đêm nào chị cũng khóa trái cửa phòng rồi thức trắng. Có lần em thấy chị ôm chiếc vòng tay bạc hình ngôi sao anh tặng mà khóc nức nở...',
-            timestamp: '21:06',
-          },
-          {
-            id: 'pe_m3a',
-            senderId: 'phuongem',
-            text: 'Chị bảo chị không bao giờ tự tháo chiếc vòng tay bạc ngôi sao đó ra đâu. Với lại chị từng dặn em: nếu sau này chị đi đâu lâu mà không về, nhớ nhắc anh Bâng xem kỹ số cổng mới đường Bùi Thiện Ngộ của trường...',
-            timestamp: '21:07',
-          },
+          { id: 'pe_m3a', senderId: 'phuongem', text: 'Em biết ngay chị không bao giờ bỏ nhà đi mà!!', timestamp: '21:16' },
           {
             id: 'pe_m4a',
             senderId: 'phuongem',
-            text: 'Cảm ơn anh Bâng đã không bỏ mặc chị em... Nếu có chuyện gì lạ quanh nhà, em sẽ nhắn anh liền!',
-            timestamp: '21:08',
+            text: 'Từ giữa tháng 10 tới giờ đêm nào chị cũng khóa trái cửa phòng thức trắng. Em thấy chị ôm chiếc vòng bạc ngôi sao anh tặng khóc suốt...',
+            timestamp: '21:16',
+          },
+          {
+            id: 'pe_m5a',
+            senderId: 'phuongem',
+            text: 'Chị từng dặn em: nếu sau này chị đi đâu lâu không về, nhớ nhắc anh Bâng coi kỹ số cổng mới đường Bùi Thiện Ngộ của trường...',
+            timestamp: '21:17',
+          },
+          {
+            id: 'pe_m6a',
+            senderId: 'phuongem',
+            text: 'Cảm ơn anh Bâng không bỏ mặc chị em. Quanh nhà có gì lạ em nhắn anh liền!',
+            timestamp: '21:17',
           },
         ],
       },
@@ -905,10 +1185,10 @@ export const EP1_THREADS: ChatThreadDefinition[] = [
         setFlags: ['pe_told_bracelet'],
         messages: [
           {
-            id: 'pe_m2b',
+            id: 'pe_m3b',
             senderId: 'phuongem',
-            text: 'Anh làm gì mà gắt với em vậy... Em cũng đang hoảng muốn chết đây này. Chị không để lại mật khẩu gì đâu, chỉ có dạo gần đây hay thức đêm khóa cửa, còn chiếc vòng tay bạc ngôi sao anh tặng thì chị đeo suốt không tháo bao giờ.',
-            timestamp: '21:06',
+            text: 'Anh làm gì mà gắt vậy... Chị không để lại mật khẩu đâu, chỉ dạo gần đây hay thức đêm khóa cửa, còn chiếc vòng bạc ngôi sao anh tặng chị đeo suốt không tháo bao giờ.',
+            timestamp: '21:16',
           },
         ],
       },
@@ -916,13 +1196,13 @@ export const EP1_THREADS: ChatThreadDefinition[] = [
   },
 
   // =========================================================================
-  // MÁY LAI BÂNG — 8. VŨ MẠNH CƯỜNG (ĐÀN ANH NGUY HIỂM — ĐE DỌA TRỰC TIẾP)
+  // MÁY LAI BÂNG — 9. VŨ MẠNH CƯỜNG
   // =========================================================================
   {
     id: 'minh_cuong',
     phone: 'minh',
     title: 'Vũ Mạnh Cường',
-    subtitle: 'Bình Giã – Rạch Dừa • Cảnh báo nguy hiểm',
+    subtitle: 'Bình Giã – Rạch Dừa',
     participantIds: ['minh', 'cuong'],
     avatarId: 'cuong',
     unlockFlag: 'huy_confessed',
@@ -931,24 +1211,25 @@ export const EP1_THREADS: ChatThreadDefinition[] = [
       cuong_start: {
         id: 'cuong_start',
         messages: [
+          { id: 'cg_m1', senderId: 'cuong', text: 'Lai Bâng 12A1 Nguyễn Huệ đúng không?', timestamp: '21:16' },
           {
-            id: 'cg_m1',
+            id: 'cg_m2',
             senderId: 'cuong',
-            text: 'Nhóc Lai Bâng 12A1 Nguyễn Huệ đúng không? Thằng Huy vừa gọi tao khóc lóc bảo mày đang chĩa mũi vào chuyện người lớn à?',
-            timestamp: '21:07',
+            text: 'Thằng Huy vừa gọi tao khóc lóc bảo mày mò được giấy nợ trong phòng CLB à?',
+            timestamp: '21:17',
           },
         ],
         choices: [
           {
             id: 'cg_c1_a',
-            label: 'Ông đã nhận 11,5 triệu của Six rồi còn lái chiếc bán tải 72C-419.83 bắt cóc cô ấy! Cô ấy đang ở đâu?!',
+            label: 'Ông nhận 11,5 triệu của Six rồi còn lái xe 72C-419.83 bắt cóc cô ấy! Giấu cô ấy ở đâu?!',
             tone: 'aggressive',
             nextNodeId: 'cuong_threat',
             suspicionDelta: { cuong: 15 },
           },
           {
             id: 'cg_c1_b',
-            label: 'Ông chỉ là người trung gian nhận lệnh thôi đúng không Vũ Mạnh Cường? Ai là người đứng sau vụ 18/10?',
+            label: 'Ông chỉ là tay sai chạy việc thôi đúng không Vũ Mạnh Cường? Ai đứng sau vụ 18/10?',
             tone: 'deduction',
             nextNodeId: 'cuong_threat',
             suspicionDelta: { cuong: 10 },
@@ -960,23 +1241,18 @@ export const EP1_THREADS: ChatThreadDefinition[] = [
         setFlags: ['cuong_threatened'],
         triggerGlitch: true,
         messages: [
-          {
-            id: 'cg_m2',
-            senderId: 'cuong',
-            text: 'Mồm mép khá lắm nhóc con. Nhưng mày chưa hiểu mày đang đụng vào ai ở khu Đông Xuyên này đâu.',
-            timestamp: '21:08',
-          },
-          {
-            id: 'cg_m3',
-            senderId: 'cuong',
-            text: 'Con bé đó tự chuốc họa khi chõ ống kính vào chuyện không nên quay. Tao chỉ nhắc một lần duy nhất: ĐỐT CÁI ĐIỆN THOẠI NÓ ĐI VÀ CÂM MỒM LẠI. Con đường từ nhà mày tới cổng 977 Bình Giã tối đèn lắm đấy.',
-            timestamp: '21:09',
-          },
+          { id: 'cg_m3', senderId: 'cuong', text: 'Mồm mép khá lắm nhóc con.', timestamp: '21:17' },
           {
             id: 'cg_m4',
+            senderId: 'cuong',
+            text: 'Đốt cái điện thoại của nó đi rồi câm mồm lại. Đường về nhà mày ngang Bình Giã tối đèn lắm đấy.',
+            timestamp: '21:18',
+          },
+          {
+            id: 'cg_m5',
             senderId: 'system',
             text: 'Vũ Mạnh Cường đã chặn tin nhắn từ bạn.',
-            timestamp: '21:09',
+            timestamp: '21:18',
           },
         ],
       },
@@ -984,8 +1260,49 @@ export const EP1_THREADS: ChatThreadDefinition[] = [
   },
 
   // =========================================================================
-  // MÁY SIX — LỊCH SỬ CHAT TĨNH (SOI MANH MỐI NGẦM!)
+  // MÁY SIX — LỊCH SỬ CHAT TĨNH (KHÔNG CÓ NÚT GHIM LỘ LIỄU!)
   // =========================================================================
+  {
+    id: 'pa_group_clb',
+    phone: 'phuonganh',
+    title: 'CLB Truyền Thông NH 🎬',
+    subtitle: '14 thành viên • Lịch sử lưu trữ',
+    participantIds: ['phuonganh', 'huy', 'nhan'],
+    avatarId: 'huy',
+    isGroup: true,
+    staticMessages: [
+      {
+        id: 'pclb_1',
+        senderId: 'huy',
+        text: 'Mọi người ơi 18:45 rồi, chuẩn bị gom chân máy ngoài rìa KCN Đông Xuyên về trường nha!',
+        timestamp: '18/10/2026 — 18:45',
+      },
+      {
+        id: 'pclb_2',
+        senderId: 'nhan',
+        text: 'Ủa Six đâu rồi? Nãy nó kêu đi tìm góc hoàng hôn phía mấy cái nhà kho cũ mà chưa thấy ra!',
+        timestamp: '18/10/2026 — 18:48',
+      },
+      {
+        id: 'pclb_3',
+        senderId: 'huy',
+        text: 'Gọi Six không nghe máy mấy đứa ơi, chắc hết pin hay chạy ra đường lớn trước rồi.',
+        timestamp: '18/10/2026 — 18:50',
+      },
+      {
+        id: 'pclb_4',
+        senderId: 'phuonganh',
+        text: 'tao về trước rồi. đừng gọi.',
+        timestamp: '18/10/2026 — 18:52',
+      },
+      {
+        id: 'pclb_5',
+        senderId: 'huy',
+        text: 'Tối tổng duyệt 12/12 mấy đứa lớp 10-11 cứ về sớm tránh mưa nhé, để một mình anh với Six dọn phòng CLB tầng 3 cho.',
+        timestamp: '12/12/2026 — 18:25',
+      },
+    ],
+  },
   {
     id: 'pa_nhan_chat',
     phone: 'phuonganh',
@@ -997,27 +1314,25 @@ export const EP1_THREADS: ChatThreadDefinition[] = [
       {
         id: 'pan_1',
         senderId: 'nhan',
-        text: 'Six ơi chiều tan học ra quán Trạm Gío uống trà sữa với tao đi, dạo này mày tránh mặt tao suốt thế... !',
+        text: 'Six ơi chiều tan học ra quán Trạm Gío uống trà sữa đi, dạo này tránh mặt tao suốt vậy... !',
         timestamp: '10/12/2026 — 16:40',
-        clueId: 'clue_nhan_typing',
       },
       {
         id: 'pan_2',
         senderId: 'phuonganh',
-        text: 'Xin lỗi Nhàn nha, tối nay tao có việc bận gia đình thật sự, để hôm tổng duyệt xong tao bù nhé.',
+        text: 'Xin lỗi Nhàn nha, tối nay tao bận việc gia đình thật sự, hôm tổng duyệt xong tao bù nhé.',
         timestamp: '10/12/2026 — 17:02',
       },
       {
         id: 'pan_3',
         senderId: 'nhan',
-        text: 'Việc gia đình gì mà lúc 8h tối tao đi ngang Trạm Gío thấy mày ngồi một mình bấm chuyển tiền lia lịa mặt tái mét thế... ! Đừng tưởng tao không thấy, mày giấu bạn thân kiểu đó đấy à... !',
+        text: 'Việc gia đình gì mà 8h tối tao đi ngang Trạm Gío thấy mày ngồi một mình bấm chuyển tiền lia lịa mặt tái mét thế... ! Giấu bạn thân kiểu đó đấy à... !',
         timestamp: '10/12/2026 — 20:35',
-        clueId: 'clue_nhan_typing',
       },
       {
         id: 'pan_4',
         senderId: 'phuonganh',
-        text: 'Nhàn đừng nói với ai chuyện này được không? Làm ơn đấy, càng ít người biết càng an toàn cho mày...',
+        text: 'Nhàn đừng nói ai chuyện này được không? Làm ơn đấy, càng ít người biết càng an toàn cho mày...',
         timestamp: '10/12/2026 — 20:41',
       },
       {
@@ -1061,13 +1376,13 @@ export const EP1_THREADS: ChatThreadDefinition[] = [
       {
         id: 'pah_1',
         senderId: 'phuonganh',
-        text: 'Huy ơi chiếc thẻ nhớ 64GB màu đen trong tủ sắt phòng CLB đâu rồi?! Nãy 19:25 em lên kiểm tra không thấy đâu cả!',
+        text: 'Huy ơi chiếc thẻ nhớ 64GB màu đen trong tủ sắt phòng CLB đâu rồi?! Nãy 19:25 em kiểm tra không thấy đâu!',
         timestamp: '12/12/2026 — 19:31',
       },
       {
         id: 'pah_2',
         senderId: 'huy',
-        text: 'À lúc chiều anh lấy xuống copy file lễ tổng duyệt, nãy để quên dưới cốp xe ngoài hẻm cổng phụ 443 Bùi Thiện Ngộ rồi. Em đi ra đầu hẻm đứng chờ 5 phút anh đem ra trả ngay cho, trời mưa đừng đi xa.',
+        text: 'À lúc chiều anh lấy copy file tổng duyệt, để quên dưới cốp xe ngoài hẻm cổng phụ 443 Bùi Thiện Ngộ rồi. Ra đầu hẻm đứng 5 phút anh đem ra trả ngay cho.',
         timestamp: '12/12/2026 — 19:35',
       },
       {
@@ -1079,7 +1394,7 @@ export const EP1_THREADS: ChatThreadDefinition[] = [
       {
         id: 'pah_4',
         senderId: 'huy',
-        text: 'Bác bảo vệ sắp khóa cổng chính rồi em ơi, ra nhanh đi không anh bị kẹt ở ngoài đó!',
+        text: 'Bác bảo vệ sắp khóa cổng chính rồi em ơi, ra nhanh đi không anh kẹt ở ngoài!',
         timestamp: '12/12/2026 — 19:39',
       },
     ],
@@ -1095,19 +1410,25 @@ export const EP1_THREADS: ChatThreadDefinition[] = [
       {
         id: 'pac_1',
         senderId: 'cuong',
-        text: 'Nhận đủ 4 triệu đợt cuối rồi. Nhưng sếp tao đổi ý: tiền không mua được sự im lặng. Tối thứ Bảy này giao bản gốc thẻ nhớ đêm 18/10, nếu không thằng Lai Bâng với con em lớp 10 của mày đừng hòng đi học yên ổn.',
+        text: 'Nhận đủ 4 triệu đợt cuối rồi. Nhưng sếp tao đổi ý: tiền không mua được sự im lặng.',
+        timestamp: '06/12/2026 — 22:15',
+      },
+      {
+        id: 'pac_1b',
+        senderId: 'cuong',
+        text: 'Tối thứ Bảy giao bản gốc thẻ nhớ đêm 18/10. Không thì thằng Lai Bâng với con em lớp 10 của mày khỏi đi học yên ổn.',
         timestamp: '06/12/2026 — 22:15',
       },
       {
         id: 'pac_2',
         senderId: 'phuonganh',
-        text: 'Tôi đã xóa sạch rồi, tôi không có ý định báo ai cả! Làm ơn tha cho gia đình tôi và Bâng đi!',
+        text: 'Tôi xóa sạch rồi mà! Làm ơn tha cho gia đình tôi và Bâng đi!',
         timestamp: '06/12/2026 — 22:19',
       },
       {
         id: 'pac_3',
         senderId: 'cuong',
-        text: 'Đừng diễn kịch với tao. Tụi tao biết mày còn giữ thẻ nhớ ở trường Nguyễn Huệ.',
+        text: 'Đừng diễn. Tụi tao biết mày giấu ở trường Nguyễn Huệ.',
         timestamp: '06/12/2026 — 22:22',
       },
     ],
@@ -1129,13 +1450,13 @@ export const EP1_THREADS: ChatThreadDefinition[] = [
       {
         id: 'pape_2',
         senderId: 'phuonganh',
-        text: 'Chị sắp xong rồi, tầm 8h hơn chị mua trà sữa về cho bé nha. Nhớ khóa cửa cổng cẩn thận đừng ra ngoài trời mưa.',
+        text: 'Chị sắp xong rồi, tầm 8h hơn chị mua trà sữa về cho bé nha. Nhớ khóa cửa cổng cẩn thận.',
         timestamp: '12/12/2026 — 18:14',
       },
       {
         id: 'pape_3',
         senderId: 'phuongem',
-        text: 'Chị ơi 9h30 rồi sao chị chưa về? Em gọi thuê bao rồi chị ơi!!',
+        text: 'Chị ơi 9h30 rồi sao chưa về? Em gọi thuê bao rồi chị ơi!!',
         timestamp: '12/12/2026 — 21:32',
       },
     ],

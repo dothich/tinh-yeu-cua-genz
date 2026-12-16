@@ -5,7 +5,6 @@ import {
   Eye,
   Lock,
   Pin,
-  Search,
   Sparkles,
   Trash2,
   ZoomIn,
@@ -171,17 +170,12 @@ export const GalleryApp: React.FC<{ phone: PhoneOwner }> = ({ phone }) => {
             {selectedPhoto.hotspots?.map((hs) => {
               const found = state.inspectedHotspotIds.includes(hs.id);
               const canInspect = !hs.requiresEnhance || enhanced;
+              if (!canInspect) return null;
               return (
                 <button
                   key={hs.id}
                   type="button"
                   onClick={() => {
-                    if (!canInspect) {
-                      setHotspotToast(
-                        'Khu vực này đang tối! Hãy bấm nút "Đảo Sáng" ở góc trên bên phải để lọc rõ chi tiết ẩn.'
-                      );
-                      return;
-                    }
                     inspectPhotoHotspot(hs.id, hs.unlockClueId, hs.setFlag);
                     setHotspotToast(hs.detailText);
                   }}
@@ -192,18 +186,13 @@ export const GalleryApp: React.FC<{ phone: PhoneOwner }> = ({ phone }) => {
                     height: `${hs.radiusPercent * 2.4}%`,
                     transform: 'translate(-50%, -50%)',
                   }}
-                  className={`absolute rounded-full border-2 transition-all flex items-center justify-center ${
+                  className={`absolute rounded-full transition-all flex items-center justify-center ${
                     found
-                      ? 'border-emerald-400 bg-emerald-500/20'
-                      : canInspect
-                      ? 'border-amber-300 bg-amber-400/25 animate-pulse cursor-crosshair'
-                      : 'border-white/25 hover:border-amber-300/70 bg-transparent cursor-zoom-in'
+                      ? 'border border-emerald-400/60 bg-emerald-500/10'
+                      : 'border border-transparent hover:border-amber-300/40 bg-transparent cursor-zoom-in'
                   }`}
-                  title={canInspect ? `Nhấn soi: ${hs.label}` : 'Bật Đảo Sáng để soi rõ vùng này'}
+                  title="Nhấn để phóng to kiểm tra vùng này"
                 >
-                  {canInspect && !found && (
-                    <Search className="w-4 h-4 text-amber-200 drop-shadow" />
-                  )}
                   {found && <CheckCircle2 className="w-4 h-4 text-emerald-300" />}
                 </button>
               );
@@ -324,38 +313,28 @@ export const GalleryApp: React.FC<{ phone: PhoneOwner }> = ({ phone }) => {
         <DataRecoveryGame onComplete={completeDataRecovery} />
       ) : (
         <div className="flex-1 overflow-y-auto p-3.5 grid grid-cols-2 gap-3 content-start">
-          {visiblePhotos.map((p) => {
-            const hasUninspectedHotspot = Boolean(
-              p.hotspots?.some((h) => !state.inspectedHotspotIds.includes(h.id))
-            );
-            return (
-              <button
-                key={p.id}
-                type="button"
-                onClick={() => handleOpenPhoto(p)}
-                className="group relative rounded-2xl overflow-hidden bg-[#16223b] border border-slate-700/80 hover:border-[#d9a85b] transition text-left flex flex-col shadow"
-              >
-                <div className="relative h-32 w-full overflow-hidden bg-[#0b1120]">
-                  <img
-                    src={p.imageSrc}
-                    alt={p.title}
-                    className="w-full h-full object-cover group-hover:scale-105 transition duration-300"
-                  />
-                  {hasUninspectedHotspot && (
-                    <span className="absolute top-2 right-2 px-2 py-0.5 rounded-md bg-[#e5be78] text-slate-950 text-[10px] font-extrabold animate-pulse shadow">
-                      CẦN SOI
-                    </span>
-                  )}
+          {visiblePhotos.map((p) => (
+            <button
+              key={p.id}
+              type="button"
+              onClick={() => handleOpenPhoto(p)}
+              className="group relative rounded-2xl overflow-hidden bg-[#16223b] border border-slate-700/80 hover:border-[#d9a85b] transition text-left flex flex-col shadow"
+            >
+              <div className="relative h-32 w-full overflow-hidden bg-[#0b1120]">
+                <img
+                  src={p.imageSrc}
+                  alt={p.title}
+                  className="w-full h-full object-cover group-hover:scale-105 transition duration-300"
+                />
+              </div>
+              <div className="p-2.5">
+                <div className="text-xs font-bold text-white line-clamp-1">{p.title}</div>
+                <div className="text-[11px] text-slate-400 font-mono-tech truncate mt-0.5">
+                  {p.date}
                 </div>
-                <div className="p-2.5">
-                  <div className="text-xs font-bold text-white line-clamp-1">{p.title}</div>
-                  <div className="text-[11px] text-slate-400 font-mono-tech truncate mt-0.5">
-                    {p.date}
-                  </div>
-                </div>
-              </button>
-            );
-          })}
+              </div>
+            </button>
+          ))}
         </div>
       )}
     </div>

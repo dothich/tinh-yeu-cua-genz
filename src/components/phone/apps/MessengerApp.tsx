@@ -1,9 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft,
-  CheckCircle2,
   FastForward,
-  Pin,
+  Flashlight,
+  Send,
   ShieldAlert,
   Sparkles,
 } from 'lucide-react';
@@ -19,10 +19,10 @@ export const MessengerApp: React.FC<{ phone: PhoneOwner }> = ({ phone }) => {
     activeThreadId,
     setActiveThreadId,
     selectChatChoice,
+    submitChatChallenge,
+    openFlashlightScene,
     markThreadRead,
-    pinClue,
     openApp,
-    setBoardTab,
   } = useGame();
 
   const flagSet = new Set(state.flags);
@@ -34,6 +34,7 @@ export const MessengerApp: React.FC<{ phone: PhoneOwner }> = ({ phone }) => {
   const selectedThread = threads.find((t) => t.id === selectedId) ?? null;
 
   const endRef = useRef<HTMLDivElement | null>(null);
+  const [challengeInput, setChallengeInput] = useState('');
 
   const messages: ChatMessageItem[] = selectedThread
     ? selectedThread.staticMessages
@@ -71,7 +72,7 @@ export const MessengerApp: React.FC<{ phone: PhoneOwner }> = ({ phone }) => {
     const delay =
       nextMsg.senderId === 'minh' || nextMsg.senderId === 'system'
         ? 90
-        : Math.min(1150, Math.max(520, nextMsg.text.length * 10));
+        : Math.min(1050, Math.max(460, nextMsg.text.length * 10));
 
     const timer = window.setTimeout(() => {
       if (nextMsg.senderId !== 'minh' && nextMsg.senderId !== 'system') {
@@ -101,6 +102,8 @@ export const MessengerApp: React.FC<{ phone: PhoneOwner }> = ({ phone }) => {
         )
       : [];
 
+  const activeChallenge = !isTypingNext ? currentNode?.inputChallenge : undefined;
+
   useEffect(() => {
     if (selectedThread && phone === 'minh') {
       markThreadRead(selectedThread.id);
@@ -122,6 +125,21 @@ export const MessengerApp: React.FC<{ phone: PhoneOwner }> = ({ phone }) => {
     selectChatChoice(threadId, choice);
   };
 
+  const handleChallengeSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedThread || !challengeInput.trim()) return;
+    setVisibleCountByThread((prev) => ({
+      ...prev,
+      [selectedThread.id]: messages.length + 1,
+    }));
+    const ok = submitChatChallenge(selectedThread.id, challengeInput);
+    if (ok) {
+      setChallengeInput('');
+    } else {
+      setChallengeInput('');
+    }
+  };
+
   // Danh sách hội thoại
   if (!selectedThread) {
     return (
@@ -130,9 +148,7 @@ export const MessengerApp: React.FC<{ phone: PhoneOwner }> = ({ phone }) => {
           <div>
             <h2 className="text-base font-bold tracking-tight text-white">Messenger</h2>
             <p className="text-xs text-slate-400">
-              {phone === 'minh'
-                ? 'Hộp thư của Lai Bâng'
-                : 'Lịch sử tin nhắn — Six'}
+              {phone === 'minh' ? 'Hộp thư của Lai Bâng' : 'Lịch sử tin nhắn — Six'}
             </p>
           </div>
           <span className="text-xs font-mono-tech px-2.5 py-1 rounded-lg bg-slate-800 text-slate-200 font-semibold">
@@ -147,9 +163,8 @@ export const MessengerApp: React.FC<{ phone: PhoneOwner }> = ({ phone }) => {
             const hist = t.staticMessages ?? progress?.history ?? [];
             const lastMsg = hist[hist.length - 1];
             const unread = progress?.unreadCount ?? 0;
-            const hasChoices = Boolean(
-              t.nodes && progress && t.nodes[progress.currentNodeId]?.choices?.length
-            );
+            const node = t.nodes && progress ? t.nodes[progress.currentNodeId] : undefined;
+            const needsAction = Boolean(node?.choices?.length || node?.inputChallenge);
 
             return (
               <button
@@ -203,9 +218,9 @@ export const MessengerApp: React.FC<{ phone: PhoneOwner }> = ({ phone }) => {
                   >
                     {lastMsg?.text ?? t.subtitle}
                   </p>
-                  {hasChoices && (
+                  {needsAction && (
                     <span className="inline-flex items-center gap-1 mt-1 text-xs font-semibold text-[#e5be78]">
-                      <Sparkles className="w-3 h-3" /> Đang chờ bạn trả lời
+                      <Sparkles className="w-3 h-3" /> Đang chờ phản hồi
                     </span>
                   )}
                 </div>
@@ -217,8 +232,11 @@ export const MessengerApp: React.FC<{ phone: PhoneOwner }> = ({ phone }) => {
     );
   }
 
-  // Màn hình chi tiết cuộc trò chuyện
   const headerChar = CHARACTERS[selectedThread.avatarId];
+  const canReenterClub =
+    selectedThread.id === 'minh_huy' &&
+    flagSet.has('huy_lied_about_printer') &&
+    !state.flashlightSceneCompleted;
 
   return (
     <div className="h-full flex flex-col bg-[#0f172a] text-slate-100">
@@ -278,8 +296,8 @@ export const MessengerApp: React.FC<{ phone: PhoneOwner }> = ({ phone }) => {
         )}
       </div>
 
-      {/* Tin nhắn chữ to 14.5px dễ đọc */}
-      <div className="flex-1 overflow-y-auto px-3.5 py-4 space-y-3">
+      {/* Tin nhắn tự nhiên 100% — KHÔNG gắn nút [Ghim] lộ liễu */}
+      <div className="flex-1 overflow-y-auto px-3.5 py-4 space-y-2.5">
         {displayedMessages.map((m) => {
           if (m.senderId === 'system') {
             return (
@@ -297,7 +315,6 @@ export const MessengerApp: React.FC<{ phone: PhoneOwner }> = ({ phone }) => {
             (phone === 'phuonganh' && m.senderId === 'phuonganh');
 
           const senderChar = CHARACTERS[m.senderId];
-          const isPinned = m.clueId ? state.pinnedClueIds.includes(m.clueId) : false;
 
           return (
             <div
@@ -324,6 +341,13 @@ export const MessengerApp: React.FC<{ phone: PhoneOwner }> = ({ phone }) => {
               )}
 
               <div className={`flex flex-col max-w-[84%] ${isSelf ? 'items-end' : 'items-start'}`}>
+                {/* Hiện tên người gửi khi ở trong Nhóm Chat */}
+                {!isSelf && selectedThread.isGroup && (
+                  <span className="text-[11px] font-bold text-[#e5be78] ml-1 mb-0.5">
+                    {senderChar.name}
+                  </span>
+                )}
+
                 <div
                   className={`rounded-2xl px-3.5 py-2.5 text-[14px] leading-relaxed shadow ${
                     m.isGlitch
@@ -341,7 +365,7 @@ export const MessengerApp: React.FC<{ phone: PhoneOwner }> = ({ phone }) => {
                     <button
                       type="button"
                       onClick={() => openApp(phone, 'gallery')}
-                      className="block mb-2.5 rounded-xl overflow-hidden border border-white/20 hover:opacity-95 transition text-left"
+                      className="block mb-2 rounded-xl overflow-hidden border border-white/20 hover:opacity-95 transition text-left"
                     >
                       <img
                         src={m.image}
@@ -349,42 +373,15 @@ export const MessengerApp: React.FC<{ phone: PhoneOwner }> = ({ phone }) => {
                         className="w-full max-h-52 object-cover"
                       />
                       <div className="px-2.5 py-1.5 bg-[#0b1120]/90 text-xs text-sky-300 flex items-center justify-between font-semibold">
-                        <span className="truncate">{m.imageCaption ?? 'Xem trong Thư viện Ảnh'}</span>
-                        <span className="shrink-0 ml-1 underline">Soi ảnh →</span>
+                        <span className="truncate">{m.imageCaption ?? 'Mở trong Thư viện Ảnh'}</span>
+                        <span className="shrink-0 ml-1 underline">Mở ảnh →</span>
                       </div>
                     </button>
                   )}
 
                   <p className="whitespace-pre-line">{m.text}</p>
-
-                  {m.clueId && (
-                    <div className="mt-2.5 pt-2 border-t border-white/15 flex items-center justify-between gap-2">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          pinClue(m.clueId!);
-                          setBoardTab('clues');
-                        }}
-                        className={`inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-1 rounded-lg transition ${
-                          isPinned
-                            ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/40'
-                            : 'bg-[#d9a85b] hover:bg-[#e5be78] text-slate-950'
-                        }`}
-                      >
-                        {isPinned ? (
-                          <>
-                            <CheckCircle2 className="w-3.5 h-3.5" /> Đã ghim lên Bảng
-                          </>
-                        ) : (
-                          <>
-                            <Pin className="w-3.5 h-3.5" /> Ghim manh mối này
-                          </>
-                        )}
-                      </button>
-                    </div>
-                  )}
                 </div>
-                <span className="text-[11px] text-slate-400 mt-1 px-1 font-mono-tech">
+                <span className="text-[10.5px] text-slate-400 mt-0.5 px-1 font-mono-tech">
                   {m.timestamp}
                 </span>
               </div>
@@ -392,7 +389,6 @@ export const MessengerApp: React.FC<{ phone: PhoneOwner }> = ({ phone }) => {
           );
         })}
 
-        {/* Bong bóng đang nhập */}
         {isTypingNext && (
           <div className="flex items-end gap-2">
             {headerChar.avatarImage && (
@@ -413,11 +409,51 @@ export const MessengerApp: React.FC<{ phone: PhoneOwner }> = ({ phone }) => {
         <div ref={endRef} />
       </div>
 
-      {/* Khu vực lựa chọn hội thoại chữ to rõ dễ bấm */}
-      {availableChoices.length > 0 && (
+      {/* Nút quay lại Phòng CLB (Đèn Pin) nếu đang ở giữa bước điều tra phòng CLB */}
+      {canReenterClub && (
+        <div className="p-3 border-t border-slate-800 bg-[#131d33] shrink-0">
+          <button
+            type="button"
+            onClick={openFlashlightScene}
+            className="w-full py-2.5 px-4 rounded-xl bg-[#d9a85b] hover:bg-[#e5be78] text-slate-950 text-sm font-extrabold flex items-center justify-center gap-2 shadow transition"
+          >
+            <Flashlight className="w-4 h-4" /> Lẻn vào Phòng CLB Tầng 3 (Đèn Pin)
+          </button>
+        </div>
+      )}
+
+      {/* Cơ chế TỰ GÕ BẰNG CHỨNG trực tiếp trong khung chat (18:55, 72C-419.83...) */}
+      {activeChallenge && (
+        <form
+          onSubmit={handleChallengeSubmit}
+          className="p-3 border-t border-slate-800 bg-[#131d33] space-y-2 shrink-0"
+        >
+          <div className="text-xs font-semibold text-[#e5be78] leading-snug">
+            {activeChallenge.prompt}
+          </div>
+          <div className="flex gap-2">
+            <input
+              type="text"
+              value={challengeInput}
+              onChange={(e) => setChallengeInput(e.target.value)}
+              placeholder={activeChallenge.placeholder}
+              className="flex-1 px-3.5 py-2.5 rounded-xl bg-[#0b1120] border border-slate-600 focus:border-[#e5be78] focus:outline-none text-sm font-mono-tech text-white placeholder:text-slate-500"
+            />
+            <button
+              type="submit"
+              className="px-4 py-2.5 rounded-xl bg-[#d9a85b] hover:bg-[#e5be78] text-slate-950 text-sm font-extrabold flex items-center gap-1.5 shrink-0 transition"
+            >
+              <Send className="w-4 h-4" /> Gửi
+            </button>
+          </div>
+        </form>
+      )}
+
+      {/* Lựa chọn hội thoại */}
+      {!activeChallenge && availableChoices.length > 0 && (
         <div className="p-3 border-t border-slate-800 bg-[#131d33] space-y-2 shrink-0">
           <div className="text-xs font-mono-tech uppercase tracking-wider text-[#e5be78] font-bold px-1">
-            Chọn câu trả lời của Lai Bâng:
+            Phản hồi của Lai Bâng:
           </div>
           {availableChoices.map((ch) => (
             <button
@@ -426,12 +462,8 @@ export const MessengerApp: React.FC<{ phone: PhoneOwner }> = ({ phone }) => {
               onClick={() => handleSelectChoice(selectedThread.id, ch)}
               className={`w-full text-left px-3.5 py-2.5 rounded-xl text-sm leading-snug transition border active:scale-[0.99] ${
                 ch.tone === 'deduction'
-                  ? 'bg-[#d9a85b]/20 hover:bg-[#d9a85b]/30 border-[#e5be78] text-amber-100 font-bold shadow'
-                  : ch.tone === 'aggressive'
-                  ? 'bg-[#1a2642] hover:bg-[#223154] border-amber-500/45 text-slate-100'
-                  : ch.tone === 'empathetic'
-                  ? 'bg-[#1a2642] hover:bg-[#223154] border-emerald-400/45 text-slate-100'
-                  : 'bg-[#1a2642] hover:bg-[#223154] border-sky-400/40 text-slate-100'
+                  ? 'bg-[#1a2642] hover:bg-[#223154] border-slate-600 text-slate-100'
+                  : 'bg-[#1a2642] hover:bg-[#223154] border-slate-700 text-slate-100'
               }`}
             >
               {ch.label}
@@ -441,9 +473,9 @@ export const MessengerApp: React.FC<{ phone: PhoneOwner }> = ({ phone }) => {
       )}
 
       {phone === 'phuonganh' && (
-        <div className="px-3 py-2 border-t border-slate-800 bg-[#131d33] text-xs text-slate-300 flex items-center justify-center gap-1.5 shrink-0">
-          <ShieldAlert className="w-4 h-4 text-[#e5be78]" />
-          Chế độ đọc lịch sử — Tìm tin nhắn khả nghi để ghim lên Bảng!
+        <div className="px-3 py-2 border-t border-slate-800 bg-[#131d33] text-xs text-slate-400 flex items-center justify-center gap-1.5 shrink-0">
+          <ShieldAlert className="w-4 h-4 text-slate-400" />
+          Lịch sử tin nhắn cũ (Chỉ đọc — không có SIM)
         </div>
       )}
     </div>

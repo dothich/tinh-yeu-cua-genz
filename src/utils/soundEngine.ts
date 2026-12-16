@@ -398,6 +398,29 @@ class SoundEngine {
     });
   }
 
+  /**
+   * Tiếng nhịp tim căng thẳng cho các cảnh Cutscene & Đột nhập phòng CLB.
+   */
+  public playHeartbeat() {
+    if (!this.enabled) return;
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    [0, 0.24].forEach((offset, idx) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(idx === 0 ? 68 : 56, now + offset);
+      osc.frequency.exponentialRampToValueAtTime(30, now + offset + 0.16);
+      gain.gain.setValueAtTime(idx === 0 ? 0.2 : 0.14, now + offset);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.18);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now + offset);
+      osc.stop(now + offset + 0.2);
+    });
+  }
+
   public isAmbientRunning(): boolean {
     return this.ambientEnabled;
   }

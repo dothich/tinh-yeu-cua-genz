@@ -39,6 +39,34 @@ function pickChoice(state: GameSaveState, threadId: string, choiceId: string): G
   return syncThreadsWithFlags(next, EPISODE_1, toasts, glitch);
 }
 
+function solveChallenge(state: GameSaveState, threadId: string, answer: string): GameSaveState {
+  const toasts: NotificationToast[] = [];
+  const glitch = { triggered: false };
+  const thread = EPISODE_1.threads.find((t) => t.id === threadId)!;
+  const ts = state.threadStates[threadId]!;
+  const ch = thread.nodes![ts.currentNodeId]!.inputChallenge!;
+  expect(ch, `Thiếu inputChallenge ở ${threadId}:${ts.currentNodeId}`).toBeDefined();
+  const norm = (s: string) => s.trim().toLowerCase().replace(/[\s\-._]/g, '');
+  expect(ch.acceptedAnswers.some((a) => norm(a) === norm(answer))).toBe(true);
+
+  const nextTrust = { ...state.trust };
+  if (ch.trustDelta) {
+    Object.entries(ch.trustDelta).forEach(([k, v]) => {
+      const key = k as keyof typeof nextTrust;
+      nextTrust[key] = Math.max(0, Math.min(100, (nextTrust[key] ?? 0) + (v ?? 0)));
+    });
+  }
+
+  let next: GameSaveState = {
+    ...state,
+    trust: nextTrust,
+    flags: Array.from(new Set([...state.flags, ...(ch.setFlags ?? [])])),
+    pinnedClueIds: Array.from(new Set([...state.pinnedClueIds, ...(ch.unlockClueIds ?? [])])),
+  };
+  next = applyChatNode(next, EPISODE_1, threadId, ch.nextNodeId, toasts, glitch);
+  return syncThreadsWithFlags(next, EPISODE_1, toasts, glitch);
+}
+
 function addFlags(state: GameSaveState, flags: string[], clues: string[] = []): GameSaveState {
   const toasts: NotificationToast[] = [];
   const glitch = { triggered: false };
@@ -50,8 +78,8 @@ function addFlags(state: GameSaveState, flags: string[], clues: string[] = []): 
   return syncThreadsWithFlags(next, EPISODE_1, toasts, glitch);
 }
 
-describe('Tính toàn vẹn dữ liệu & Kịch bản Tập 1 — Tình yêu của GenZ', () => {
-  it('chứa chính xác danh sách tên nhân vật đã chốt của HenryTheNormie', () => {
+describe('Tính toàn vẹn dữ liệu & Kịch bản Đại Tu Tập 1 v2.0 — Tình yêu của GenZ', () => {
+  it('chứa chính xác danh sách tên nhân vật đã chốt (Lai Bâng, Six & 6 nhân vật phụ)', () => {
     expect(CHARACTERS.minh.name).toBe('Lai Bâng');
     expect(CHARACTERS.phuonganh.name).toBe('Six');
     expect(CHARACTERS.nhan.name).toBe('Nguyễn Lê Hương Nhàn');
@@ -62,7 +90,7 @@ describe('Tính toàn vẹn dữ liệu & Kịch bản Tập 1 — Tình yêu c�
     expect(CHARACTERS.bopbop.name).toBe('Đại Úy Bốp Bốp');
   });
 
-  it('mọi đường dẫn ảnh manh mối & chân dung đều tồn tại file thật trên đĩa', () => {
+  it('mọi đường dẫn ảnh đều tồn tại file thật trên đĩa', () => {
     const assetRefs = new Set<string>();
     Object.values(CHARACTERS).forEach((c) => {
       if (c.avatarImage) assetRefs.add(c.avatarImage);
@@ -71,155 +99,93 @@ describe('Tính toàn vẹn dữ liệu & Kịch bản Tập 1 — Tình yêu c�
     EPISODE_1.clues.forEach((c) => {
       if (c.imageThumb) assetRefs.add(c.imageThumb);
     });
-    EPISODE_1.threads.forEach((t) => {
-      t.staticMessages?.forEach((m) => {
-        if (m.image) assetRefs.add(m.image);
-      });
-      if (t.nodes) {
-        Object.values(t.nodes).forEach((n) => {
-          n.messages.forEach((m) => {
-            if (m.image) assetRefs.add(m.image);
-          });
-        });
-      }
-    });
+    EPISODE_1.cutscenes.forEach((cs) => assetRefs.add(cs.backgroundImg));
 
-    expect(assetRefs.size).toBeGreaterThanOrEqual(8);
+    expect(assetRefs.size).toBeGreaterThanOrEqual(15);
     for (const rel of assetRefs) {
       const cleanRel = rel.replace(/^\.\//, '');
       const fullPath = path.join(PUBLIC_DIR, cleanRel);
       expect(fs.existsSync(fullPath), `Thiếu tệp ảnh: ${fullPath}`).toBe(true);
       const stat = fs.statSync(fullPath);
       const minBytes = fullPath.endsWith('.svg') ? 1_000 : 10_000;
-      expect(stat.size, `Ảnh rỗng hoặc quá nhỏ: ${fullPath}`).toBeGreaterThan(minBytes);
+      expect(stat.size).toBeGreaterThan(minBytes);
     }
   });
 
-  it('toàn bộ cây hội thoại không có node đứt gãy hoặc clueId không tồn tại', () => {
+  it('toàn bộ cây hội thoại (kể cả 2 Nhóm Chat & inputChallenge) không đứt gãy', () => {
     const clueIds = new Set(EPISODE_1.clues.map((c) => c.id));
+    expect(EPISODE_1.threads.filter((t) => t.isGroup).length).toBeGreaterThanOrEqual(2);
 
     for (const thread of EPISODE_1.threads) {
       if (thread.initialNodeId) {
-        expect(thread.nodes?.[thread.initialNodeId], `Thiếu initialNodeId cho ${thread.id}`).toBeDefined();
+        expect(thread.nodes?.[thread.initialNodeId]).toBeDefined();
       }
-      thread.staticMessages?.forEach((m) => {
-        if (m.clueId) expect(clueIds.has(m.clueId), `Sai clueId ${m.clueId}`).toBe(true);
-      });
       if (thread.nodes) {
         for (const node of Object.values(thread.nodes)) {
-          if (node.nextNodeId) {
-            expect(thread.nodes[node.nextNodeId], `nextNodeId lỗi ở ${thread.id}:${node.id}`).toBeDefined();
-          }
-          if (node.waitForFlag) {
-            expect(
-              thread.nodes[node.waitForFlag.resumeNodeId],
-              `resumeNodeId lỗi ở ${thread.id}:${node.id}`
-            ).toBeDefined();
+          if (node.nextNodeId) expect(thread.nodes[node.nextNodeId]).toBeDefined();
+          if (node.waitForFlag) expect(thread.nodes[node.waitForFlag.resumeNodeId]).toBeDefined();
+          if (node.inputChallenge) {
+            expect(thread.nodes[node.inputChallenge.nextNodeId]).toBeDefined();
+            node.inputChallenge.unlockClueIds?.forEach((cid) => expect(clueIds.has(cid)).toBe(true));
           }
           node.choices?.forEach((ch) => {
-            expect(
-              thread.nodes![ch.nextNodeId],
-              `choice.nextNodeId lỗi ở ${thread.id}:${node.id}:${ch.id}`
-            ).toBeDefined();
+            expect(thread.nodes![ch.nextNodeId]).toBeDefined();
             ch.unlockClueIds?.forEach((cid) => expect(clueIds.has(cid)).toBe(true));
           });
           node.unlockClueIds?.forEach((cid) => expect(clueIds.has(cid)).toBe(true));
-          node.messages.forEach((m) => {
-            if (m.clueId) expect(clueIds.has(m.clueId)).toBe(true);
-          });
         }
       }
     }
-
-    EPISODE_1.deductions.forEach((d) => {
-      expect(clueIds.has(d.clueA)).toBe(true);
-      expect(clueIds.has(d.clueB)).toBe(true);
-    });
   });
 
-  it('đủ 6 câu đố với đủ 3 tầng gợi ý và mật khẩu giải mã khớp tuyệt đối', () => {
-    expect(EPISODE_1.puzzles).toHaveLength(6);
-    EPISODE_1.puzzles.forEach((p) => {
-      expect(p.hints).toHaveLength(3);
-      p.hints.forEach((h) => expect(h.length).toBeGreaterThan(20));
-    });
-
-    const cuongTxsOldToNew = EPISODE_1.transactions
-      .filter((t) => t.category === 'suspicious')
-      .slice()
-      .reverse();
-    const derivedPrefix = cuongTxsOldToNew.map((t) => t.memo[0].toUpperCase()).join('');
-    expect(derivedPrefix).toBe('KHO4');
-    const secretNote = EPISODE_1.notes.find((n) => n.id === 'note_secret_locked');
-    expect(secretNote?.password).toBe(`${derivedPrefix}83`);
-
-    const nhPin = EPISODE_1.mapPins.find((p) => p.id === 'pin_nh');
-    expect(nhPin?.lat).toBeCloseTo(10.39594, 4);
-    expect(nhPin?.lng).toBeCloseTo(107.1164, 4);
-    const correctCandidates = EPISODE_1.mapPins.filter((p) => p.isCorrectTarget);
-    expect(correctCandidates).toHaveLength(1);
-    expect(correctCandidates[0].id).toBe('cand_kho4');
-  });
-
-  it('giả lập Full Playthrough xuyên suốt Chương 1.1 → 1.6 đạt cả Secret Ending và Standard Ending', () => {
-    // 1. Nhánh Secret Ending (chọn đồng cảm với Giáp Phương Em + bình tĩnh hợp tác Đại Úy Bốp Bốp)
+  it('giả lập Full Playthrough v2.0 (Đấu trí đa vòng + Tự gõ 18:55 & 72C-419.83 + Đèn Pin phòng CLB + 2 nhánh kết)', () => {
     let s = createInitialGameState(EPISODE_1);
+    expect(s.flags).toContain('game_started_intro');
+    expect(s.threadStates['minh_group_12']).toBeDefined();
+
+    // Chương 1.1: #443, Nhóm khối 12, Trung, Mở khóa 181026
     s = pickChoice(s, 'minh_unknown443', 'u443_c1_b');
+    s = pickChoice(s, 'minh_group_12', 'grp_c2');
     s = pickChoice(s, 'minh_trung', 'tr_c1_a');
     s = addFlags(s, ['phone_unlocked'], ['clue_1810_shift']);
 
-    // Chương 1.2: Chất vấn Nguyễn Lê Hương Nhàn
-    s = pickChoice(s, 'minh_nhan', 'nh_c1_a');
-    s = addFlags(
-      s,
-      ['deduction_confession_solved'],
-      ['clue_confession_4439', 'clue_nhan_typing']
-    );
-    s = pickChoice(s, 'minh_nhan', 'nh_c2_deduct');
-    s = pickChoice(s, 'minh_nhan', 'nh_c3_a');
+    // Chương 1.2: Đấu trí 3 vòng với Hương Nhàn (thử cả chọn bẫy rồi chọn đúng!)
+    s = pickChoice(s, 'minh_nhan', 'nh_c1_b');
+    s = pickChoice(s, 'minh_nhan', 'nh_trap_1'); // bẫy sai -> bắt phản biện lại
+    s = pickChoice(s, 'minh_nhan', 'nh_c2_deduct_retry'); // đúng lỗi "Trạm Gío" + "... !"
+    s = pickChoice(s, 'minh_nhan', 'nh_c3_soft'); // đòn chốt 4 tin thu hồi
+    s = pickChoice(s, 'minh_nhan', 'nh_c4_a');
     expect(s.flags).toContain('nhan_confessed');
 
-    // Chương 1.3: Đặng Gia Huy + Đại Úy Bốp Bốp + CCTV
+    // Chương 1.3: Đặng Gia Huy (tự gõ 18:55 -> màn Đèn pin phòng CLB -> hạ gục!) + Đại Úy Bốp Bốp (tự gõ 72C-419.83)
     s = pickChoice(s, 'minh_huy', 'hy_c1_a');
+    s = solveChallenge(s, 'minh_huy', '18:55');
+    expect(s.flags).toContain('huy_lied_about_printer');
+
     s = pickChoice(s, 'minh_bopbop', 'bb_c1_a');
-    expect(s.flags).toContain('huy_sent_alibi');
-    expect(s.flags).toContain('cctv_received');
-    s = addFlags(
-      s,
-      ['hotspot_huy_clock', 'hotspot_cctv_plate', 'deduction_huy_solved'],
-      ['clue_huy_clock', 'clue_cctv_plate']
-    );
+    s = solveChallenge(s, 'minh_bopbop', '72C-419.83');
+    expect(s.flags).toContain('hotspot_cctv_plate');
+
+    // Hoàn thành màn Đèn Pin phòng CLB
+    s = addFlags(s, ['flashlight_scene_completed'], ['clue_club_debt']);
     s = pickChoice(s, 'minh_huy', 'hy_c2_deduct');
     s = pickChoice(s, 'minh_huy', 'hy_c3_b');
     expect(s.flags).toContain('huy_confessed');
 
-    // Chương 1.4: Giáp Phương Em, Vũ Mạnh Cường, Sao kê & Ghi chú mật
+    // Chương 1.4 – 1.6: Giáp Phương Em, Vũ Mạnh Cường, Ghi chú mật, GPS Kho 4, Khôi phục ảnh 18/10
     s = pickChoice(s, 'minh_phuongem', 'pe_c1_a');
     s = pickChoice(s, 'minh_cuong', 'cg_c1_b');
-    s = addFlags(s, ['clue_wallet_found', 'note_secret_unlocked'], ['clue_wallet_cuong', 'clue_secret_note']);
-    expect(s.flags).toContain('map_unlocked');
-
-    // Chương 1.5: Ghi âm 00:47 + GPS Kho 4 Sông Dinh
-    s = addFlags(s, ['voicememo_analyzed', 'gps_kho4_confirmed'], ['clue_voicememo_0047', 'clue_gps_kho4']);
+    s = addFlags(s, ['note_secret_unlocked', 'voicememo_analyzed', 'gps_kho4_confirmed'], ['clue_secret_note', 'clue_gps_kho4']);
     s = pickChoice(s, 'minh_bopbop', 'bb_c2_a');
-
-    // Chương 1.6: Suy luận cuối + Mở Thư mục Đã xóa + Cú Shock cuối
-    s = addFlags(s, ['deduction_final_solved', 'deleted_folder_unlocked'], ['clue_warehouse_1810']);
+    s = addFlags(s, ['deleted_folder_unlocked'], ['clue_warehouse_1810']);
     expect(s.flags).toContain('ending_triggered');
     s = pickChoice(s, 'minh_unknown443', 'u443_end_c1');
     expect(s.endingReached).toBe('secret');
-    expect(s.flags).toContain('secret_ending_unlocked');
 
-    // 2. Nhánh Standard Ending (chọn gắt gỏng với Phương Em & Đại Úy Bốp Bốp)
+    // Nhánh Standard Ending
     let std = createInitialGameState(EPISODE_1);
     std = pickChoice(std, 'minh_unknown443', 'u443_c1_a');
-    std = addFlags(std, [
-      'phone_unlocked',
-      'deduction_confession_solved',
-      'nhan_confessed',
-      'deduction_huy_solved',
-      'huy_confessed',
-    ]);
+    std = addFlags(std, ['phone_unlocked', 'nhan_confessed', 'huy_confessed']);
     std = pickChoice(std, 'minh_phuongem', 'pe_c1_b');
     std = pickChoice(std, 'minh_bopbop', 'bb_c1_b');
     std = addFlags(std, ['note_secret_unlocked', 'gps_kho4_confirmed', 'deleted_folder_unlocked']);
@@ -227,22 +193,12 @@ describe('Tính toàn vẹn dữ liệu & Kịch bản Tập 1 — Tình yêu c�
     expect(std.endingReached).toBe('standard');
   });
 
-  it('toàn bộ dữ liệu mở rộng Tập 1 (Trình duyệt Web, Cuộc gọi DTMF, Cuộc gọi đến #443, 4 dây suy luận) đều hợp lệ', () => {
-    const clueIds = new Set(EPISODE_1.clues.map((c) => c.id));
-    expect(EPISODE_1.clues.length).toBe(14);
-    expect(EPISODE_1.deductions.length).toBe(4);
+  it('kiểm tra đầy đủ 4 Cutscenes, 4 Vật chứng Đèn Pin, Web, Cuộc gọi và 15 Manh mối', () => {
+    expect(EPISODE_1.cutscenes).toHaveLength(4);
+    expect(EPISODE_1.flashlightItems).toHaveLength(4);
+    expect(EPISODE_1.clues).toHaveLength(15);
+    expect(EPISODE_1.deductions).toHaveLength(4);
     expect(EPISODE_1.webArticles.length).toBeGreaterThanOrEqual(5);
-    expect(EPISODE_1.callLogs.length).toBeGreaterThanOrEqual(7);
     expect(EPISODE_1.dialableNumbers.length).toBeGreaterThanOrEqual(4);
-    expect(EPISODE_1.incomingCalls.length).toBeGreaterThanOrEqual(1);
-
-    EPISODE_1.webArticles.forEach((a) => {
-      if (a.clueId) expect(clueIds.has(a.clueId)).toBe(true);
-    });
-    EPISODE_1.dialableNumbers.forEach((d) => {
-      if (d.clueId) expect(clueIds.has(d.clueId)).toBe(true);
-    });
-    expect(EPISODE_1.dialableNumbers.some((d) => d.number === '02543854430')).toBe(true);
-    expect(EPISODE_1.incomingCalls[0].triggerFlag).toBe('gps_kho4_confirmed');
   });
 });

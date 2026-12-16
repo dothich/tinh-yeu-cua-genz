@@ -10,6 +10,7 @@ import {
   EP1_TRANSACTIONS,
   EP1_VOICE_MEMOS,
 } from './episode1/phoneData';
+import { EP1_CUTSCENES, EP1_FLASHLIGHT_ITEMS } from './episode1/cinematics';
 import {
   EP1_CALL_LOGS,
   EP1_DIALABLE_NUMBERS,
@@ -42,6 +43,8 @@ export const EPISODE_1: EpisodeDefinition = {
   callLogs: EP1_CALL_LOGS,
   dialableNumbers: EP1_DIALABLE_NUMBERS,
   incomingCalls: EP1_INCOMING_CALLS,
+  cutscenes: EP1_CUTSCENES,
+  flashlightItems: EP1_FLASHLIGHT_ITEMS,
   clues: EP1_CLUES,
   deductions: EP1_DEDUCTIONS,
   puzzles: EP1_PUZZLES,

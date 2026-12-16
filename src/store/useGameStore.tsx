@@ -1,0 +1,814 @@
+import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { CHARACTERS } from '../data/characters';
+import { EPISODE_1 } from '../data/episodes';
+import {
+  BoardTabId,
+  CharacterId,
+  ChatChoice,
+  ChatNode,
+  EpisodeDefinition,
+  GameSaveState,
+  IncomingCallScript,
+  NotificationToast,
+  PhoneAppId,
+  PhoneOwner,
+  ThreadProgress,
+} from '../types/game';
+import { soundEngine } from '../utils/soundEngine';
+
+const SAVE_STORAGE_KEY = 'tinh_yeu_cua_genz_save_v3';
+
+function clampStat(v: number): number {
+  return Math.max(0, Math.min(100, v));
+}
+
+function addUnique<T>(arr: T[], items?: T[]): T[] {
+  if (!items || items.length === 0) return arr;
+  const set = new Set(arr);
+  for (const item of items) set.add(item);
+  return Array.from(set);
+}
+
+function applyStatDeltas(
+  base: Record<CharacterId, number>,
+  deltas?: Partial<Record<CharacterId, number>>
+): Record<CharacterId, number> {
+  if (!deltas) return base;
+  const next = { ...base };
+  (Object.keys(deltas) as CharacterId[]).forEach((cid) => {
+    const d = deltas[cid];
+    if (typeof d === 'number') {
+      next[cid] = clampStat((next[cid] ?? 0) + d);
+    }
+  });
+  return next;
+}
+
+/**
+ * Thực thi 1 ChatNode trên threadId, tự động nối tiếp nếu có nextNodeId không cần choice.
+ */
+export function applyChatNode(
+  state: GameSaveState,
+  episode: EpisodeDefinition,
+  threadId: string,
+  nodeId: string,
+  toasts: NotificationToast[],
+  glitchRef: { triggered: boolean }
+): GameSaveState {
+  const threadDef = episode.threads.find((t) => t.id === threadId);
+  if (!threadDef?.nodes) return state;
+  const node: ChatNode | undefined = threadDef.nodes[nodeId];
+  if (!node) return state;
+
+  let next = state;
+  const prevThread: ThreadProgress = next.threadStates[threadId] ?? {
+    currentNodeId: nodeId,
+    history: [],
+    unreadCount: 0,
+  };
+
+  // Tránh thêm trùng message ID nếu node đã từng chạy
+  const existingIds = new Set(prevThread.history.map((m) => m.id));
+  const freshMessages = node.messages.filter((m) => !existingIds.has(m.id));
+  const newHistory = [...prevThread.history, ...freshMessages];
+
+  const isViewingThisThread =
+    next.activePhone === threadDef.phone && next.activeApps[threadDef.phone] === 'messenger';
+
+  const updatedThread: ThreadProgress = {
+    currentNodeId: nodeId,
+    history: newHistory,
+    unreadCount: isViewingThisThread
+      ? prevThread.unreadCount
+      : prevThread.unreadCount + freshMessages.filter((m) => m.senderId !== 'minh').length,
+    waitingForFlag: node.waitForFlag?.flag,
+    resumeNodeId: node.waitForFlag?.resumeNodeId,
+    hintBanner: node.waitForFlag?.hintBanner,
+  };
+
+  next = {
+    ...next,
+    flags: addUnique(next.flags, node.setFlags),
+    pinnedClueIds: addUnique(next.pinnedClueIds, node.unlockClueIds),
+    trust: applyStatDeltas(next.trust, node.trustDelta),
+    suspicion: applyStatDeltas(next.suspicion, node.suspicionDelta),
+    threadStates: {
+      ...next.threadStates,
+      [threadId]: updatedThread,
+    },
+  };
+
+  if (node.triggerGlitch) {
+    glitchRef.triggered = true;
+  }
+
+  if (node.triggerNotification) {
+    toasts.push({
+      id: `toast_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      ...node.triggerNotification,
+      createdAt: Date.now(),
+    });
+  }
+
+  if (node.isEndingTrigger) {
+    const peTrust = next.trust.phuongem ?? 0;
+    const bbTrust = next.trust.bopbop ?? 0;
+    const isSecret = peTrust >= 55 && bbTrust >= 50 && next.pinnedClueIds.length >= 6;
+    next = {
+      ...next,
+      flags: isSecret ? addUnique(next.flags, ['secret_ending_unlocked']) : next.flags,
+      endingReached: isSecret ? 'secret' : 'standard',
+    };
+  }
+
+  // Nếu node tự động nhảy sang nextNodeId (không có choice & không wait)
+  if (!node.choices?.length && !node.waitForFlag && node.nextNodeId) {
+    return applyChatNode(next, episode, threadId, node.nextNodeId, toasts, glitchRef);
+  }
+
+  return next;
+}
+
+/**
+ * Đồng bộ toàn bộ thread được mở khóa bởi flag mới hoặc đang đợi flag (waitForFlag).
+ */
+export function syncThreadsWithFlags(
+  state: GameSaveState,
+  episode: EpisodeDefinition,
+  toasts: NotificationToast[],
+  glitchRef: { triggered: boolean }
+): GameSaveState {
+  let next = state;
+  let changed = true;
+  let safety = 0;
+
+  while (changed && safety < 10) {
+    changed = false;
+    safety++;
+    const flagSet = new Set(next.flags);
+
+    for (const thread of episode.threads) {
+      if (!thread.nodes || !thread.initialNodeId) continue;
+
+      const isUnlocked = !thread.unlockFlag || flagSet.has(thread.unlockFlag);
+      const existing = next.threadStates[thread.id];
+
+      // 1. Thread vừa mới mở khóa lần đầu -> khởi chạy initialNodeId
+      if (isUnlocked && !existing) {
+        next = applyChatNode(next, episode, thread.id, thread.initialNodeId, toasts, glitchRef);
+        changed = true;
+        continue;
+      }
+
+      // 2. Thread đang chờ flag đã được bật -> tiếp tục resumeNodeId
+      if (existing?.waitingForFlag && existing.resumeNodeId && flagSet.has(existing.waitingForFlag)) {
+        const targetNode = existing.resumeNodeId;
+        // Xóa trạng thái wait trước khi apply
+        next = {
+          ...next,
+          threadStates: {
+            ...next.threadStates,
+            [thread.id]: {
+              ...existing,
+              waitingForFlag: undefined,
+              resumeNodeId: undefined,
+              hintBanner: undefined,
+            },
+          },
+        };
+        next = applyChatNode(next, episode, thread.id, targetNode, toasts, glitchRef);
+        toasts.push({
+          id: `resume_${thread.id}_${Date.now()}`,
+          phone: thread.phone,
+          app: 'messenger',
+          title: `Tin nhắn mới từ ${thread.title}`,
+          body: 'Có diễn biến quan trọng vừa cập nhật trong cuộc trò chuyện.',
+          createdAt: Date.now(),
+        });
+        changed = true;
+      }
+    }
+  }
+
+  return next;
+}
+
+export function createInitialGameState(episode: EpisodeDefinition = EPISODE_1): GameSaveState {
+  const trust = {} as Record<CharacterId, number>;
+  const suspicion = {} as Record<CharacterId, number>;
+  (Object.keys(CHARACTERS) as CharacterId[]).forEach((cid) => {
+    trust[cid] = CHARACTERS[cid].initialTrust;
+    suspicion[cid] = CHARACTERS[cid].initialSuspicion;
+  });
+
+  const cluePositions: Record<string, { x: number; y: number }> = {};
+  episode.clues.forEach((c) => {
+    cluePositions[c.id] = { ...c.defaultPos };
+  });
+
+  const base: GameSaveState = {
+    version: 1,
+    episodeId: episode.id,
+    started: false,
+    activePhone: 'minh',
+    activeApps: {
+      minh: 'messenger',
+      phuonganh: 'home',
+    },
+    activeBoardTab: 'missions',
+    phuongAnhPhoneUnlocked: false,
+    deletedFolderUnlocked: false,
+    dataRecoveryCompleted: false,
+    completedCallIds: [],
+    unlockedNoteIds: [],
+    inspectedHotspotIds: [],
+    analyzedVoiceMemoIds: [],
+    solvedDeductionIds: [],
+    pinnedClueIds: ['clue_package_note'],
+    cluePositions,
+    revealedHints: {},
+    flags: [],
+    trust,
+    suspicion,
+    threadStates: {},
+    soundEnabled: true,
+    ambientEnabled: false,
+    endingReached: null,
+    lastSavedAt: Date.now(),
+  };
+
+  const dummyToasts: NotificationToast[] = [];
+  const dummyGlitch = { triggered: false };
+  return syncThreadsWithFlags(base, episode, dummyToasts, dummyGlitch);
+}
+
+interface GameContextValue {
+  episode: EpisodeDefinition;
+  state: GameSaveState;
+  toasts: NotificationToast[];
+  isGlitching: boolean;
+  activeThreadId: Record<PhoneOwner, string | null>;
+  setActiveThreadId: (phone: PhoneOwner, threadId: string | null) => void;
+  startGame: (enableAmbient?: boolean) => void;
+  switchPhone: (phone: PhoneOwner) => void;
+  openApp: (phone: PhoneOwner, app: PhoneAppId) => void;
+  drawerOpen: boolean;
+  openBoardDrawer: (tab: BoardTabId) => void;
+  closeBoardDrawer: () => void;
+  setBoardTab: (tab: BoardTabId) => void;
+  selectChatChoice: (threadId: string, choice: ChatChoice) => void;
+  markThreadRead: (threadId: string) => void;
+  tryUnlockPhuongAnhPhone: (code: string) => boolean;
+  tryUnlockDeletedFolder: (code: string) => boolean;
+  completeDataRecovery: () => void;
+  markFlag: (flag: string) => void;
+  completeIncomingCall: (
+    call: IncomingCallScript,
+    trustDelta?: Partial<Record<CharacterId, number>>,
+    suspicionDelta?: Partial<Record<CharacterId, number>>,
+    markDone?: boolean
+  ) => void;
+  tryUnlockNote: (noteId: string, password: string) => boolean;
+  inspectPhotoHotspot: (hotspotId: string, unlockClueId: string, setFlag?: string) => void;
+  analyzeVoiceMemo: (memoId: string, clueId: string, setFlag?: string) => void;
+  confirmGpsTarget: (pinId: string) => { ok: boolean; message: string };
+  pinClue: (clueId: string, extraFlag?: string) => void;
+  moveClueCard: (clueId: string, pos: { x: number; y: number }) => void;
+  tryConnectClues: (clueA: string, clueB: string) => { ok: boolean; title?: string; message: string };
+  revealNextHint: (puzzleId: string) => void;
+  toggleSound: () => void;
+  toggleAmbient: () => void;
+  dismissToast: (id: string) => void;
+  resetGame: () => void;
+  exportSaveJson: () => string;
+  importSaveJson: (raw: string) => boolean;
+  hasSaveInStorage: boolean;
+  continueSavedGame: () => void;
+}
+
+const GameContext = createContext<GameContextValue | null>(null);
+
+export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const episode = EPISODE_1;
+
+  const [hasSaveInStorage, setHasSaveInStorage] = useState<boolean>(() => {
+    try {
+      const raw = localStorage.getItem(SAVE_STORAGE_KEY);
+      if (!raw) return false;
+      const parsed = JSON.parse(raw) as GameSaveState;
+      return Boolean(parsed && parsed.started && parsed.episodeId === episode.id);
+    } catch {
+      return false;
+    }
+  });
+
+  const [state, setState] = useState<GameSaveState>(() => {
+    try {
+      const raw = localStorage.getItem(SAVE_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as GameSaveState;
+        if (parsed && parsed.version === 1 && parsed.episodeId === episode.id) {
+          // Luôn hiển thị màn Intro nếu muốn người chơi chọn Tiếp tục / Chơi mới
+          return { ...parsed, started: false };
+        }
+      }
+    } catch {
+      // ignore corrupted storage
+    }
+    return createInitialGameState(episode);
+  });
+
+  const [toasts, setToasts] = useState<NotificationToast[]>([]);
+  const [isGlitching, setIsGlitching] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [activeThreadId, setActiveThreadIdState] = useState<Record<PhoneOwner, string | null>>({
+    minh: 'minh_unknown443',
+    phuonganh: null,
+  });
+
+  // Đồng bộ lưu tự động vào localStorage
+  useEffect(() => {
+    if (!state.started) return;
+    try {
+      localStorage.setItem(SAVE_STORAGE_KEY, JSON.stringify({ ...state, lastSavedAt: Date.now() }));
+      setHasSaveInStorage(true);
+    } catch {
+      // ignore quota error
+    }
+  }, [state]);
+
+  // Đồng bộ audio engine
+  useEffect(() => {
+    soundEngine.setEnabled(state.soundEnabled);
+    soundEngine.setAmbient(state.started && state.soundEnabled && state.ambientEnabled);
+  }, [state.soundEnabled, state.ambientEnabled, state.started]);
+
+  const pushToasts = useCallback((newToasts: NotificationToast[]) => {
+    if (newToasts.length === 0) return;
+    setToasts((prev) => [...prev, ...newToasts].slice(-4));
+    soundEngine.playMessageIn();
+    newToasts.forEach((t) => {
+      window.setTimeout(() => {
+        setToasts((curr) => curr.filter((x) => x.id !== t.id));
+      }, 6500);
+    });
+  }, []);
+
+  const triggerGlitchEffect = useCallback(() => {
+    setIsGlitching(true);
+    soundEngine.playGlitchShock();
+    window.setTimeout(() => setIsGlitching(false), 1150);
+  }, []);
+
+  const applyStateUpdate = useCallback(
+    (updater: (prev: GameSaveState) => GameSaveState) => {
+      const pendingToasts: NotificationToast[] = [];
+      const glitchRef = { triggered: false };
+      setState((prev) => {
+        const updated = updater(prev);
+        const synced = syncThreadsWithFlags(updated, episode, pendingToasts, glitchRef);
+        return { ...synced, lastSavedAt: Date.now() };
+      });
+      window.setTimeout(() => {
+        if (glitchRef.triggered) triggerGlitchEffect();
+        if (pendingToasts.length > 0) pushToasts(pendingToasts);
+      }, 40);
+    },
+    [episode, pushToasts, triggerGlitchEffect]
+  );
+
+  const setActiveThreadId = useCallback((phone: PhoneOwner, threadId: string | null) => {
+    setActiveThreadIdState((prev) => ({ ...prev, [phone]: threadId }));
+  }, []);
+
+  const startGame = useCallback(
+    (enableAmbient = true) => {
+      const fresh = createInitialGameState(episode);
+      fresh.started = true;
+      fresh.ambientEnabled = enableAmbient;
+      setState(fresh);
+      setActiveThreadIdState({ minh: 'minh_unknown443', phuonganh: null });
+      soundEngine.playSuccessChime();
+    },
+    [episode]
+  );
+
+  const continueSavedGame = useCallback(() => {
+    setState((prev) => ({ ...prev, started: true }));
+    soundEngine.playKeyTap();
+  }, []);
+
+  const switchPhone = useCallback((phone: PhoneOwner) => {
+    soundEngine.playKeyTap();
+    setState((prev) => ({ ...prev, activePhone: phone }));
+  }, []);
+
+  const openApp = useCallback((phone: PhoneOwner, app: PhoneAppId) => {
+    soundEngine.playKeyTap();
+    setState((prev) => ({
+      ...prev,
+      activePhone: phone,
+      activeApps: { ...prev.activeApps, [phone]: app },
+    }));
+  }, []);
+
+  const openBoardDrawer = useCallback((tab: BoardTabId) => {
+    soundEngine.playKeyTap();
+    setState((prev) => ({ ...prev, activeBoardTab: tab }));
+    setDrawerOpen(true);
+  }, []);
+
+  const closeBoardDrawer = useCallback(() => {
+    soundEngine.playKeyTap();
+    setDrawerOpen(false);
+  }, []);
+
+  const setBoardTab = useCallback((tab: BoardTabId) => {
+    soundEngine.playKeyTap();
+    setState((prev) => ({ ...prev, activeBoardTab: tab }));
+    setDrawerOpen(true);
+  }, []);
+
+  const markThreadRead = useCallback((threadId: string) => {
+    setState((prev) => {
+      const ts = prev.threadStates[threadId];
+      if (!ts || ts.unreadCount === 0) return prev;
+      return {
+        ...prev,
+        threadStates: {
+          ...prev.threadStates,
+          [threadId]: { ...ts, unreadCount: 0 },
+        },
+      };
+    });
+  }, []);
+
+  const selectChatChoice = useCallback(
+    (threadId: string, choice: ChatChoice) => {
+      soundEngine.playMessageOut();
+      const pendingToasts: NotificationToast[] = [];
+      const glitchRef = { triggered: false };
+
+      setState((prev) => {
+        const ts = prev.threadStates[threadId];
+        if (!ts) return prev;
+        const playerMsg = {
+          id: `choice_${choice.id}_${Date.now()}`,
+          senderId: 'minh' as const,
+          text: choice.label,
+          timestamp: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }),
+        };
+
+        let next: GameSaveState = {
+          ...prev,
+          flags: addUnique(prev.flags, choice.setFlags),
+          pinnedClueIds: addUnique(prev.pinnedClueIds, choice.unlockClueIds),
+          trust: applyStatDeltas(prev.trust, choice.trustDelta),
+          suspicion: applyStatDeltas(prev.suspicion, choice.suspicionDelta),
+          threadStates: {
+            ...prev.threadStates,
+            [threadId]: {
+              ...ts,
+              history: [...ts.history, playerMsg],
+              unreadCount: 0,
+            },
+          },
+        };
+
+        next = applyChatNode(next, episode, threadId, choice.nextNodeId, pendingToasts, glitchRef);
+        next = syncThreadsWithFlags(next, episode, pendingToasts, glitchRef);
+        return { ...next, lastSavedAt: Date.now() };
+      });
+
+      window.setTimeout(() => {
+        if (glitchRef.triggered) {
+          triggerGlitchEffect();
+        } else {
+          soundEngine.playMessageIn();
+        }
+        if (pendingToasts.length > 0) pushToasts(pendingToasts);
+      }, 120);
+    },
+    [episode, pushToasts, triggerGlitchEffect]
+  );
+
+  const tryUnlockPhuongAnhPhone = useCallback(
+    (code: string): boolean => {
+      if (code.trim() === episode.phoneLockPasscode) {
+        soundEngine.playSuccessChime();
+        applyStateUpdate((prev) => ({
+          ...prev,
+          phuongAnhPhoneUnlocked: true,
+          flags: addUnique(prev.flags, ['phone_unlocked']),
+          pinnedClueIds: addUnique(prev.pinnedClueIds, ['clue_1810_shift']),
+          activeApps: { ...prev.activeApps, phuonganh: 'home' },
+        }));
+        pushToasts([
+          {
+            id: `unlock_pa_${Date.now()}`,
+            phone: 'phuonganh',
+            app: 'home',
+            title: 'Đã mở khóa máy Six!',
+            body: 'Mở Nguyễn Huệ Confession, Messenger, Ví điện tử và Ghi chú để tìm manh mối đầu tiên.',
+            createdAt: Date.now(),
+          },
+        ]);
+        return true;
+      }
+      soundEngine.playErrorBuzz();
+      return false;
+    },
+    [applyStateUpdate, episode.phoneLockPasscode, pushToasts]
+  );
+
+  const tryUnlockDeletedFolder = useCallback(
+    (code: string): boolean => {
+      if (code.trim() === episode.deletedFolderPasscode) {
+        soundEngine.playSuccessChime();
+        applyStateUpdate((prev) => ({
+          ...prev,
+          deletedFolderUnlocked: true,
+        }));
+        return true;
+      }
+      soundEngine.playErrorBuzz();
+      return false;
+    },
+    [applyStateUpdate, episode.deletedFolderPasscode]
+  );
+
+  const completeDataRecovery = useCallback(() => {
+    soundEngine.playSuccessChime();
+    applyStateUpdate((prev) => ({
+      ...prev,
+      dataRecoveryCompleted: true,
+      flags: addUnique(prev.flags, ['deleted_folder_unlocked']),
+      pinnedClueIds: addUnique(prev.pinnedClueIds, ['clue_warehouse_1810']),
+    }));
+  }, [applyStateUpdate]);
+
+  const markFlag = useCallback(
+    (flag: string) => {
+      applyStateUpdate((prev) => ({
+        ...prev,
+        flags: addUnique(prev.flags, [flag]),
+      }));
+    },
+    [applyStateUpdate]
+  );
+
+  const completeIncomingCall = useCallback(
+    (
+      call: IncomingCallScript,
+      trustDelta?: Partial<Record<CharacterId, number>>,
+      suspicionDelta?: Partial<Record<CharacterId, number>>,
+      markDone = true
+    ) => {
+      applyStateUpdate((prev) => ({
+        ...prev,
+        trust: applyStatDeltas(prev.trust, trustDelta),
+        suspicion: applyStatDeltas(prev.suspicion, suspicionDelta),
+        flags: markDone ? addUnique(prev.flags, [call.setFlagOnFinish]) : prev.flags,
+        completedCallIds: markDone ? addUnique(prev.completedCallIds, [call.id]) : prev.completedCallIds,
+      }));
+    },
+    [applyStateUpdate]
+  );
+
+  const tryUnlockNote = useCallback(
+    (noteId: string, password: string): boolean => {
+      const note = episode.notes.find((n) => n.id === noteId);
+      if (!note?.password) return false;
+      const normalized = password.trim().toUpperCase().replace(/\s+/g, '');
+      if (normalized === note.password.toUpperCase()) {
+        soundEngine.playSuccessChime();
+        applyStateUpdate((prev) => ({
+          ...prev,
+          unlockedNoteIds: addUnique(prev.unlockedNoteIds, [noteId]),
+          flags: addUnique(prev.flags, note.setFlagOnUnlock ? [note.setFlagOnUnlock] : []),
+          pinnedClueIds: addUnique(prev.pinnedClueIds, note.clueId ? [note.clueId] : []),
+        }));
+        return true;
+      }
+      soundEngine.playErrorBuzz();
+      return false;
+    },
+    [applyStateUpdate, episode.notes]
+  );
+
+  const inspectPhotoHotspot = useCallback(
+    (hotspotId: string, unlockClueId: string, setFlag?: string) => {
+      soundEngine.playSuccessChime();
+      applyStateUpdate((prev) => ({
+        ...prev,
+        inspectedHotspotIds: addUnique(prev.inspectedHotspotIds, [hotspotId]),
+        pinnedClueIds: addUnique(prev.pinnedClueIds, [unlockClueId]),
+        flags: addUnique(prev.flags, setFlag ? [setFlag] : []),
+      }));
+    },
+    [applyStateUpdate]
+  );
+
+  const analyzeVoiceMemo = useCallback(
+    (memoId: string, clueId: string, setFlag?: string) => {
+      soundEngine.playSuccessChime();
+      applyStateUpdate((prev) => ({
+        ...prev,
+        analyzedVoiceMemoIds: addUnique(prev.analyzedVoiceMemoIds, [memoId]),
+        pinnedClueIds: addUnique(prev.pinnedClueIds, [clueId]),
+        flags: addUnique(prev.flags, setFlag ? [setFlag] : []),
+      }));
+    },
+    [applyStateUpdate]
+  );
+
+  const confirmGpsTarget = useCallback(
+    (pinId: string): { ok: boolean; message: string } => {
+      const pin = episode.mapPins.find((p) => p.id === pinId);
+      if (!pin) return { ok: false, message: 'Địa điểm không tồn tại.' };
+      if (pin.isCorrectTarget) {
+        soundEngine.playSuccessChime();
+        applyStateUpdate((prev) => ({
+          ...prev,
+          flags: addUnique(prev.flags, ['gps_kho4_confirmed']),
+          pinnedClueIds: addUnique(prev.pinnedClueIds, ['clue_gps_kho4']),
+        }));
+        return {
+          ok: true,
+          message:
+            'KHOANH VÙNG CHÍNH XÁC! Cụm Kho Lạnh Số 4 ven Sông Dinh khớp 100% hướng mất sóng GPS, tiếng còi tàu cảng, mái tôn cửa sắt và mật mã KHO4!',
+        };
+      }
+      soundEngine.playErrorBuzz();
+      return {
+        ok: false,
+        message: `Chưa khớp âm thanh hiện trường: ${pin.audioMatchClues?.join(' • ') ?? 'Hãy nghe lại file ghi âm 00:47.'}`,
+      };
+    },
+    [applyStateUpdate, episode.mapPins]
+  );
+
+  const pinClue = useCallback(
+    (clueId: string, extraFlag?: string) => {
+      soundEngine.playKeyTap();
+      applyStateUpdate((prev) => ({
+        ...prev,
+        pinnedClueIds: addUnique(prev.pinnedClueIds, [clueId]),
+        flags: addUnique(prev.flags, [`${clueId}_pinned`, ...(extraFlag ? [extraFlag] : [])]),
+      }));
+    },
+    [applyStateUpdate]
+  );
+
+  const moveClueCard = useCallback((clueId: string, pos: { x: number; y: number }) => {
+    setState((prev) => ({
+      ...prev,
+      cluePositions: { ...prev.cluePositions, [clueId]: pos },
+    }));
+  }, []);
+
+  const tryConnectClues = useCallback(
+    (clueA: string, clueB: string): { ok: boolean; title?: string; message: string } => {
+      const rule = episode.deductions.find(
+        (d) =>
+          (d.clueA === clueA && d.clueB === clueB) || (d.clueA === clueB && d.clueB === clueA)
+      );
+      if (!rule) {
+        soundEngine.playErrorBuzz();
+        return {
+          ok: false,
+          message: 'Hai manh mối này chưa tạo thành mâu thuẫn hoặc mắt xích trực tiếp. Hãy thử ghép cặp khác!',
+        };
+      }
+      if (state.solvedDeductionIds.includes(rule.id)) {
+        return { ok: true, title: rule.title, message: 'Bạn đã suy luận xong cặp manh mối này rồi!' };
+      }
+
+      soundEngine.playSuccessChime();
+      applyStateUpdate((prev) => ({
+        ...prev,
+        solvedDeductionIds: addUnique(prev.solvedDeductionIds, [rule.id]),
+        flags: addUnique(prev.flags, rule.setFlags),
+        pinnedClueIds: addUnique(prev.pinnedClueIds, rule.unlockClueId ? [rule.unlockClueId] : []),
+        trust: applyStatDeltas(prev.trust, rule.trustDelta),
+        suspicion: applyStatDeltas(prev.suspicion, rule.suspicionDelta),
+      }));
+
+      if (rule.notification) {
+        pushToasts([
+          {
+            id: `deduct_${rule.id}_${Date.now()}`,
+            ...rule.notification,
+            createdAt: Date.now(),
+          },
+        ]);
+      }
+
+      return { ok: true, title: rule.title, message: rule.conclusion };
+    },
+    [applyStateUpdate, episode.deductions, pushToasts, state.solvedDeductionIds]
+  );
+
+  const revealNextHint = useCallback((puzzleId: string) => {
+    soundEngine.playKeyTap();
+    setState((prev) => {
+      const current = prev.revealedHints[puzzleId] ?? 0;
+      if (current >= 3) return prev;
+      return {
+        ...prev,
+        revealedHints: { ...prev.revealedHints, [puzzleId]: current + 1 },
+      };
+    });
+  }, []);
+
+  const toggleSound = useCallback(() => {
+    setState((prev) => ({ ...prev, soundEnabled: !prev.soundEnabled }));
+  }, []);
+
+  const toggleAmbient = useCallback(() => {
+    setState((prev) => ({ ...prev, ambientEnabled: !prev.ambientEnabled }));
+  }, []);
+
+  const dismissToast = useCallback((id: string) => {
+    setToasts((prev) => prev.filter((t) => t.id !== id));
+  }, []);
+
+  const resetGame = useCallback(() => {
+    localStorage.removeItem(SAVE_STORAGE_KEY);
+    setHasSaveInStorage(false);
+    const fresh = createInitialGameState(episode);
+    fresh.started = true;
+    setState(fresh);
+    setActiveThreadIdState({ minh: 'minh_unknown443', phuonganh: null });
+    setToasts([]);
+  }, [episode]);
+
+  const exportSaveJson = useCallback(() => {
+    return JSON.stringify(state, null, 2);
+  }, [state]);
+
+  const importSaveJson = useCallback(
+    (raw: string): boolean => {
+      try {
+        const parsed = JSON.parse(raw) as GameSaveState;
+        if (!parsed || parsed.version !== 1 || parsed.episodeId !== episode.id) return false;
+        setState({ ...parsed, started: true });
+        return true;
+      } catch {
+        return false;
+      }
+    },
+    [episode.id]
+  );
+
+  return (
+    <GameContext.Provider
+      value={{
+        episode,
+        state,
+        toasts,
+        isGlitching,
+        activeThreadId,
+        setActiveThreadId,
+        startGame,
+        continueSavedGame,
+        switchPhone,
+        openApp,
+        drawerOpen,
+        openBoardDrawer,
+        closeBoardDrawer,
+        setBoardTab,
+        selectChatChoice,
+        markThreadRead,
+        tryUnlockPhuongAnhPhone,
+        tryUnlockDeletedFolder,
+        completeDataRecovery,
+        markFlag,
+        completeIncomingCall,
+        tryUnlockNote,
+        inspectPhotoHotspot,
+        analyzeVoiceMemo,
+        confirmGpsTarget,
+        pinClue,
+        moveClueCard,
+        tryConnectClues,
+        revealNextHint,
+        toggleSound,
+        toggleAmbient,
+        dismissToast,
+        resetGame,
+        exportSaveJson,
+        importSaveJson,
+        hasSaveInStorage,
+      }}
+    >
+      {children}
+    </GameContext.Provider>
+  );
+};
+
+export function useGame(): GameContextValue {
+  const ctx = useContext(GameContext);
+  if (!ctx) throw new Error('useGame phải được dùng bên trong GameProvider');
+  return ctx;
+}

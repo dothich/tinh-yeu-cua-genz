@@ -5,6 +5,7 @@ import {
   DEFAULT_GEMINI_MODEL,
   buildCharacterSystemInstruction,
   buildConversationInput,
+  getLockedNodeReason,
   sanitizeAiResponse,
 } from '../../shared/aiChatEngine.mjs';
 
@@ -21,6 +22,7 @@ interface ChatRequestPayload {
   model?: string;
   history?: Array<{ senderId: string; text: string }>;
   gameState?: {
+    currentNodeId?: string;
     flags?: string[];
     pinnedClueIds?: string[];
     exposure?: number;
@@ -256,6 +258,11 @@ export default {
     }
     if (!userMessage || userMessage.length > 500) {
       return jsonResponse({ ok: false, error: 'Tin nhắn phải từ 1 đến 500 ký tự.' }, 400, cors);
+    }
+
+    const lockedReason = getLockedNodeReason(payload.gameState?.currentNodeId);
+    if (lockedReason) {
+      return jsonResponse({ ok: false, error: lockedReason }, 403, cors);
     }
 
     const userHeaderKey = request.headers.get('X-User-Gemini-Key')?.trim();

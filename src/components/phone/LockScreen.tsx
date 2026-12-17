@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
 import { Delete, HelpCircle, Lock, ShieldAlert } from 'lucide-react';
 import { useGame } from '../../store/useGameStore';
+import { getInGameClock } from '../../utils/gameClock';
 import { soundEngine } from '../../utils/soundEngine';
 
 export const LockScreen: React.FC = () => {
-  const { episode, tryUnlockPhuongAnhPhone, switchPhone, setBoardTab } = useGame();
+  const { state, episode, tryUnlockPhuongAnhPhone, switchPhone, setBoardTab } = useGame();
   const [digits, setDigits] = useState('');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [shaking, setShaking] = useState(false);
@@ -50,7 +51,7 @@ export const LockScreen: React.FC = () => {
           <ShieldAlert className="w-3.5 h-3.5" />
           KHÔNG CÓ SIM • KÍNH NỨT
         </div>
-        <div className="text-4xl font-light tracking-tight text-white">20:16</div>
+        <div className="text-4xl font-light tracking-tight text-white">{getInGameClock(state)}</div>
         <div className="text-sm text-slate-300 mt-0.5">Thứ Hai, 21/12 • Máy Six</div>
       </div>
 

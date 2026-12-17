@@ -1,9 +1,14 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Flame, Heart, MessageSquare } from 'lucide-react';
 import { useGame } from '../../../store/useGameStore';
 
 export const ConfessionApp: React.FC = () => {
-  const { episode } = useGame();
+  const { episode, discoverClueSilently } = useGame();
+
+  // Tự ghi nhận manh mối bài #4439 một cách lặng lẽ khi người chơi mở đọc Confession
+  useEffect(() => {
+    discoverClueSilently('clue_confession_4439');
+  }, [discoverClueSilently]);
 
   return (
     <div className="h-full flex flex-col bg-[#0f172a] text-slate-100">

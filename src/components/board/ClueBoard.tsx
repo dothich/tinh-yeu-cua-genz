@@ -66,7 +66,7 @@ export const ClueBoard: React.FC = () => {
     const scrollLeft = boardRef.current.scrollLeft;
     const scrollTop = boardRef.current.scrollTop;
     const x = Math.max(12, Math.min(800, e.clientX - rect.left + scrollLeft - dragging.offsetX));
-    const y = Math.max(12, Math.min(580, e.clientY - rect.top + scrollTop - dragging.offsetY));
+    const y = Math.max(12, Math.min(780, e.clientY - rect.top + scrollTop - dragging.offsetY));
     moveClueCard(dragging.id, { x, y });
   };
 
@@ -154,7 +154,7 @@ export const ClueBoard: React.FC = () => {
         onPointerLeave={handleBoardPointerUp}
         className="relative flex-1 overflow-auto cork-grid m-4 rounded-2xl border border-slate-700/70 shadow-inner"
       >
-        <div className="relative min-w-[860px] min-h-[680px]">
+        <div className="relative min-w-[860px] min-h-[880px]">
           {/* Dây nối suy luận màu vàng đồng / san hô thanh lịch */}
           <svg className="absolute inset-0 w-full h-full pointer-events-none z-10">
             {solvedRules.map((rule) => {
@@ -296,7 +296,7 @@ export const ClueBoard: React.FC = () => {
             <div className="absolute bottom-6 left-1/2 -translate-x-1/2 max-w-lg px-5 py-3.5 rounded-2xl bg-[#16223b]/95 border border-slate-700 text-center text-sm text-slate-200 flex items-center gap-2.5 shadow-lg">
               <MousePointerClick className="w-5 h-5 text-[#e5be78] shrink-0" />
               <span>
-                Đọc tin nhắn, Confession, soi ảnh và bấm <b>“Ghim manh mối”</b> trên điện thoại để đưa bằng chứng lên Bảng này!
+                Các bằng chứng bạn phát hiện trong quá trình điều tra sẽ tự động lưu lên đây. Kéo thả tự do và bấm <b>“Nối dây”</b> giữa 2 thẻ mâu thuẫn để xâu chuỗi sự thật!
               </span>
             </div>
           )}

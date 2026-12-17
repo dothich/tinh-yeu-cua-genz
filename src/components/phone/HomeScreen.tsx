@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { useGame } from '../../store/useGameStore';
 import { PhoneAppId, PhoneOwner } from '../../types/game';
+import { getInGameClock } from '../../utils/gameClock';
 
 interface AppIconConfig {
   id: PhoneAppId;
@@ -32,19 +33,13 @@ export const HomeScreen: React.FC<{ phone: PhoneOwner }> = ({ phone }) => {
     return acc;
   }, 0);
 
-  const hasMapUnlocked =
-    state.flags.includes('map_unlocked') || state.flags.includes('note_secret_unlocked');
-  const hasSecretNoteLocked = !state.unlockedNoteIds.includes('note_secret_locked');
-  const hasDeletedPending =
-    state.flags.includes('deduction_final_solved') && !state.deletedFolderUnlocked;
-
   const allApps: AppIconConfig[] = [
     {
       id: 'messenger',
       label: 'Messenger',
       icon: <MessageCircle className="w-7 h-7 text-white" />,
       bg: 'from-sky-500 to-blue-600',
-      badge: unreadMessages > 0 ? unreadMessages : undefined,
+      badge: phone === 'minh' && unreadMessages > 0 ? unreadMessages : undefined,
       phones: ['minh', 'phuonganh'],
     },
     {
@@ -66,8 +61,6 @@ export const HomeScreen: React.FC<{ phone: PhoneOwner }> = ({ phone }) => {
       label: 'Thư viện Ảnh',
       icon: <Image className="w-7 h-7 text-white" />,
       bg: 'from-indigo-500 to-violet-600',
-      badge: hasDeletedPending ? 'PIN' : undefined,
-      highlight: hasDeletedPending,
       phones: ['minh', 'phuonganh'],
     },
     {
@@ -75,10 +68,6 @@ export const HomeScreen: React.FC<{ phone: PhoneOwner }> = ({ phone }) => {
       label: 'Nguyễn Huệ Cfs',
       icon: <Flame className="w-7 h-7 text-white" />,
       bg: 'from-amber-500 to-orange-600',
-      badge:
-        !state.flags.includes('deduction_confession_solved') && phone === 'phuonganh'
-          ? '!'
-          : undefined,
       phones: ['minh', 'phuonganh'],
     },
     {
@@ -86,7 +75,6 @@ export const HomeScreen: React.FC<{ phone: PhoneOwner }> = ({ phone }) => {
       label: 'Ghi chú',
       icon: <FileText className="w-7 h-7 text-white" />,
       bg: 'from-yellow-500 to-amber-600',
-      badge: hasSecretNoteLocked && state.flags.includes('huy_confessed') ? '🔒' : undefined,
       phones: ['phuonganh'],
     },
     {
@@ -94,10 +82,6 @@ export const HomeScreen: React.FC<{ phone: PhoneOwner }> = ({ phone }) => {
       label: 'Ví Điện Tử',
       icon: <Wallet className="w-7 h-7 text-white" />,
       bg: 'from-emerald-500 to-teal-600',
-      badge:
-        state.flags.includes('huy_confessed') && !state.flags.includes('note_secret_unlocked')
-          ? '4'
-          : undefined,
       phones: ['phuonganh'],
     },
     {
@@ -105,10 +89,6 @@ export const HomeScreen: React.FC<{ phone: PhoneOwner }> = ({ phone }) => {
       label: 'Ghi Âm',
       icon: <Mic className="w-7 h-7 text-white" />,
       bg: 'from-cyan-500 to-teal-600',
-      badge:
-        state.flags.includes('note_secret_unlocked') && !state.flags.includes('voicememo_analyzed')
-          ? 'MỚI'
-          : undefined,
       phones: ['phuonganh'],
     },
     {
@@ -116,8 +96,6 @@ export const HomeScreen: React.FC<{ phone: PhoneOwner }> = ({ phone }) => {
       label: 'Bản đồ GPS',
       icon: <MapPin className="w-7 h-7 text-white" />,
       bg: 'from-blue-500 to-cyan-600',
-      badge: hasMapUnlocked && !state.flags.includes('gps_kho4_confirmed') ? 'GPS' : undefined,
-      highlight: hasMapUnlocked && !state.flags.includes('gps_kho4_confirmed'),
       phones: ['phuonganh'],
     },
   ];
@@ -154,7 +132,7 @@ export const HomeScreen: React.FC<{ phone: PhoneOwner }> = ({ phone }) => {
             </div>
             <div className="text-right shrink-0">
               <div className="text-2xl font-bold font-mono-tech text-white">
-                {state.flags.includes('ending_triggered') ? '21:46' : '21:14'}
+                {getInGameClock(state)}
               </div>
               <div className="text-xs text-slate-400">21/12/2026</div>
             </div>

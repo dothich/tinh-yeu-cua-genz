@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { useGame } from '../../store/useGameStore';
 import { PhoneAppId, PhoneOwner } from '../../types/game';
+import { getInGameClock } from '../../utils/gameClock';
 import { HomeScreen } from './HomeScreen';
 import { IncomingCallOverlay } from './IncomingCallOverlay';
 import { LockScreen } from './LockScreen';
@@ -193,9 +194,7 @@ export const PhoneShell: React.FC = () => {
         <div className="relative flex-1 min-h-0 rounded-[24px] bg-[#0f172a] overflow-hidden flex flex-col border border-slate-900">
           {/* Status Bar */}
           <div className="relative z-20 h-8 px-5 bg-[#0b1120] border-b border-slate-800/80 flex items-center justify-between text-xs font-mono-tech text-slate-300 shrink-0">
-            <span className="font-semibold">
-              {state.flags.includes('ending_triggered') ? '21:46' : '21:14'}
-            </span>
+            <span className="font-semibold">{getInGameClock(state)}</span>
             <div className="w-24 h-4 rounded-full bg-slate-950 border border-slate-800 flex items-center justify-center">
               <div className="w-2 h-2 rounded-full bg-slate-700" />
             </div>

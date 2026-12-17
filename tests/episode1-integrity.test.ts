@@ -4,10 +4,12 @@ import { describe, expect, it } from 'vitest';
 import {
   ALLOWED_THREAD_IDS,
   buildCharacterSystemInstruction,
+  getLockedNodeReason,
   sanitizeAiResponse,
 } from '../shared/aiChatEngine.mjs';
 import { CHARACTERS } from '../src/data/characters';
 import { EPISODE_1 } from '../src/data/episodes';
+import { getInGameClock, getNextThreadTimestamp } from '../src/utils/gameClock';
 import {
   applyChatNode,
   createInitialGameState,
@@ -302,5 +304,25 @@ describe('Tính toàn vẹn dữ liệu & Kịch bản Hardcore v3.0 — Tình y
     expect(sanitized.trustDelta).toBe(-15);
     expect(sanitized.suspicionDelta).toBe(15);
     expect(sanitized.triggeredAction).toBe('none');
+
+    // Kiểm tra khóa 2 tầng cho các node ngoại tuyến / đã chặn
+    expect(getLockedNodeReason('u443_go_dark')).toBeTruthy();
+    expect(getLockedNodeReason('u443_finale_close')).toBeTruthy();
+    expect(getLockedNodeReason('cuong_threat')).toBeTruthy();
+    expect(getLockedNodeReason('huy_excuse_printer')).toBeTruthy();
+    expect(getLockedNodeReason('nhan_start')).toBeNull();
+
+    const u443 = EPISODE_1.threads.find((t) => t.id === 'minh_unknown443')!;
+    const cuong = EPISODE_1.threads.find((t) => t.id === 'minh_cuong')!;
+    const huy = EPISODE_1.threads.find((t) => t.id === 'minh_huy')!;
+    expect(u443.nodes?.u443_go_dark.availability).toBe('offline');
+    expect(u443.nodes?.u443_finale_close.availability).toBe('offline');
+    expect(cuong.nodes?.cuong_threat.availability).toBe('blocked');
+    expect(huy.nodes?.huy_excuse_printer.availability).toBe('offline');
+
+    // Kiểm tra đồng hồ trong game luôn nằm trong khung đêm 20:xx–21:xx
+    const init = createInitialGameState(EPISODE_1);
+    expect(getInGameClock(init)).toMatch(/^2[01]:\d{2}$/);
+    expect(getNextThreadTimestamp(init, 'minh_nhan', 1)).toMatch(/^2[01]:\d{2}$/);
   });
 });

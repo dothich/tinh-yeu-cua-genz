@@ -113,6 +113,8 @@ export interface ChatNode {
   };
   isEndingTrigger?: boolean;
   badEndingReason?: string; // Nếu có -> Kích hoạt Bad Ending ngay giữa chừng!
+  availability?: 'online' | 'offline' | 'blocked';
+  unavailableReason?: string;
 }
 
 export interface ChatThreadDefinition {

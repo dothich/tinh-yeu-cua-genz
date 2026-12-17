@@ -22,6 +22,7 @@ import {
   PhoneOwner,
   ThreadProgress,
 } from '../types/game';
+import { getNextThreadTimestamp } from '../utils/gameClock';
 import { soundEngine } from '../utils/soundEngine';
 
 const SAVE_STORAGE_KEY = 'tinh_yeu_cua_genz_save_v6';
@@ -315,6 +316,7 @@ interface GameContextValue {
   analyzeVoiceMemo: (memoId: string, clueId: string, setFlag?: string) => void;
   confirmGpsTarget: (pinId: string) => { ok: boolean; message: string };
   pinClue: (clueId: string, extraFlag?: string) => void;
+  discoverClueSilently: (clueId: string) => void;
   moveClueCard: (clueId: string, pos: { x: number; y: number }) => void;
   tryConnectClues: (clueA: string, clueB: string) => { ok: boolean; title?: string; message: string };
   revealNextHint: (puzzleId: string) => void;
@@ -567,17 +569,18 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       if (!ok) {
         soundEngine.playErrorBuzz();
+        const tsStr = getNextThreadTimestamp(state, threadId, 1);
         const wrongMsg = {
           id: `wrong_${Date.now()}`,
           senderId: threadDef.avatarId,
           text: ch.wrongReplyText,
-          timestamp: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }),
+          timestamp: tsStr,
         };
         const playerTry = {
           id: `try_${Date.now()}`,
           senderId: 'minh' as const,
           text: rawInput.trim(),
-          timestamp: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }),
+          timestamp: tsStr,
         };
         setState((prev) => {
           const curTs = prev.threadStates[threadId];
@@ -614,7 +617,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
           id: `chal_ok_${Date.now()}`,
           senderId: 'minh' as const,
           text: ch.successPlayerText,
-          timestamp: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }),
+          timestamp: getNextThreadTimestamp(prev, threadId, 1),
         };
         let next: GameSaveState = {
           ...prev,
@@ -655,10 +658,15 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const currentTs = state.threadStates[threadId];
       if (!threadDef || !currentTs) return { ok: false, error: 'Cuộc trò chuyện chưa sẵn sàng.' };
 
-      const nowTime = new Date().toLocaleTimeString('vi-VN', {
-        hour: '2-digit',
-        minute: '2-digit',
-      });
+      const curNode = threadDef.nodes?.[currentTs.currentNodeId];
+      if (curNode?.availability === 'offline' || curNode?.availability === 'blocked') {
+        return {
+          ok: false,
+          error: curNode.unavailableReason || 'Người này hiện không thể nhận tin nhắn.',
+        };
+      }
+
+      const nowTime = getNextThreadTimestamp(state, threadId, 1);
       const playerMsg = {
         id: `ai_user_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
         senderId: 'minh' as const,
@@ -671,6 +679,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         text: m.text,
       }));
       const gameStateSnapshot = {
+        currentNodeId: currentTs.currentNodeId,
         flags: state.flags,
         pinnedClueIds: state.pinnedClueIds,
         exposure: state.exposure,
@@ -713,10 +722,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const aiData = res.data;
       const pendingToasts: NotificationToast[] = [];
       const glitchRef = { triggered: false };
-      const replyTime = new Date().toLocaleTimeString('vi-VN', {
-        hour: '2-digit',
-        minute: '2-digit',
-      });
+      const replyTime = nowTime;
 
       setState((prev) => {
         const ts = prev.threadStates[threadId];
@@ -831,6 +837,16 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
               next = applyChatNode(next, episode, 'minh_bopbop', 'bb_plate_confirmed', pendingToasts, glitchRef);
             }
             break;
+          case 'u443_finish_intro':
+            if (threadId === 'minh_unknown443' && ts.currentNodeId === 'u443_start') {
+              next = applyChatNode(next, episode, 'minh_unknown443', 'u443_go_dark', pendingToasts, glitchRef);
+            }
+            break;
+          case 'cuong_block_player':
+            if (threadId === 'minh_cuong' && ts.currentNodeId === 'cuong_start') {
+              next = applyChatNode(next, episode, 'minh_cuong', 'cuong_threat', pendingToasts, glitchRef);
+            }
+            break;
           default:
             break;
         }
@@ -943,7 +959,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
           id: `choice_${choice.id}_${Date.now()}`,
           senderId: 'minh' as const,
           text: choice.label,
-          timestamp: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }),
+          timestamp: getNextThreadTimestamp(prev, threadId, 1),
         };
 
         const nextExposure = clampStat((prev.exposure ?? 0) + (choice.exposureDelta ?? 0));
@@ -1164,6 +1180,16 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     [applyStateUpdate]
   );
 
+  const discoverClueSilently = useCallback((clueId: string) => {
+    setState((prev) => {
+      if (prev.pinnedClueIds.includes(clueId)) return prev;
+      return {
+        ...prev,
+        pinnedClueIds: addUnique(prev.pinnedClueIds, [clueId]),
+      };
+    });
+  }, []);
+
   const moveClueCard = useCallback((clueId: string, pos: { x: number; y: number }) => {
     setState((prev) => ({
       ...prev,
@@ -1310,6 +1336,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         analyzeVoiceMemo,
         confirmGpsTarget,
         pinClue,
+        discoverClueSilently,
         moveClueCard,
         tryConnectClues,
         revealNextHint,

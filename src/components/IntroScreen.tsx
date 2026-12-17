@@ -63,19 +63,19 @@ export const IntroScreen: React.FC = () => {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 text-sm">
             <div className="rounded-xl bg-[#0e1628] border border-slate-700/70 p-4 space-y-1 text-slate-200">
               <div className="font-bold text-white flex items-center gap-2">
-                <Headphones className="w-4 h-4 text-sky-400" /> Trải nghiệm chuẩn PC
+                <Headphones className="w-4 h-4 text-sky-400" /> Tự phá án & Thẩm vấn Gemini AI
               </div>
               <p className="text-slate-300 leading-relaxed text-xs">
-                Tập trung tối đa vào <b>chiếc điện thoại lớn giữa màn hình</b> (chuyển đổi 2 máy, gọi điện, lướt web, giải mã tệp) kết hợp <b>ngăn kéo Hồ sơ Điều tra</b> gọn nhẹ bên phải.
+                Không cầm tay chỉ việc — tự lục <b>2 chiếc điện thoại</b>, tự gõ câu hỏi chất vấn trực tiếp nhân vật qua <b>Gemini AI</b>, và <b>đeo tai nghe</b> để cảm nhận tiếng mưa đêm, nhịp tim và bước chân.
               </p>
             </div>
 
             <div className="rounded-xl bg-amber-950/25 border border-amber-400/35 p-4 space-y-1 text-amber-100">
               <div className="font-bold text-[#e5be78] flex items-center gap-2">
-                <AlertTriangle className="w-4 h-4" /> Lưu ý nội dung & Hư cấu
+                <AlertTriangle className="w-4 h-4" /> Cẩn trọng lời nói — Hư cấu
               </div>
               <p className="text-slate-300 leading-relaxed text-xs">
-                Tác phẩm chứa yếu tố điều tra hình sự căng thẳng, bắt cóc, dấu vết hiện trường. Mọi nhân vật và sự kiện đều là <b>hư cấu</b> lấy cảm hứng địa lý Vũng Tàu.
+                Lỡ miệng khai đang giữ máy Six với sai người hoặc để <b>Lộ Diện chạm 100%</b> sẽ kích hoạt <b>Bad Ending</b>. Mọi nhân vật và sự kiện đều là hư cấu lấy cảm hứng địa lý Vũng Tàu.
               </p>
             </div>
           </div>

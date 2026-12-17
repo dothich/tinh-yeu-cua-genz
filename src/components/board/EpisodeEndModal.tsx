@@ -18,6 +18,15 @@ export const EpisodeEndModal: React.FC = () => {
   if (!state.endingReached || dismissed) return null;
 
   const isSecret = state.endingReached === 'secret';
+  const hintsUsed = Object.values(state.revealedHints).reduce((s, n) => s + n, 0);
+  const detectiveRank =
+    isSecret && state.exposure <= 15 && hintsUsed === 0
+      ? { grade: 'S', label: 'Thám Tử Bóng Đêm', color: 'text-[#f3cc86]' }
+      : isSecret && state.exposure <= 40
+      ? { grade: 'A', label: 'Điều Tra Viên Sắc Bén', color: 'text-emerald-400' }
+      : state.exposure <= 60
+      ? { grade: 'B', label: 'Người Tìm Sự Thật', color: 'text-sky-400' }
+      : { grade: 'C', label: 'Thoát Hiểm Trong Gang Tấc', color: 'text-amber-400' };
 
   const handleExport = () => {
     const json = exportSaveJson();
@@ -95,18 +104,24 @@ export const EpisodeEndModal: React.FC = () => {
             </div>
           )}
 
-          <div className="grid grid-cols-3 gap-3 text-center">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
+            <div className="rounded-xl bg-[#0e1628] border border-[#d9a85b]/45 p-3">
+              <div className={`text-2xl font-black font-mono-tech ${detectiveRank.color}`}>
+                HẠNG {detectiveRank.grade}
+              </div>
+              <div className="text-[11px] text-slate-300 font-semibold mt-0.5">{detectiveRank.label}</div>
+            </div>
+            <div className="rounded-xl bg-[#0e1628] border border-slate-700/80 p-3">
+              <div className={`text-xl font-extrabold font-mono-tech ${state.exposure >= 50 ? 'text-rose-400' : 'text-emerald-400'}`}>
+                {state.exposure}%
+              </div>
+              <div className="text-xs text-slate-400">Độ Lộ Diện</div>
+            </div>
             <div className="rounded-xl bg-[#0e1628] border border-slate-700/80 p-3">
               <div className="text-xl font-extrabold font-mono-tech text-[#e5be78]">
                 {state.pinnedClueIds.length}/{episode.clues.length}
               </div>
-              <div className="text-xs text-slate-400">Manh mối đã ghim</div>
-            </div>
-            <div className="rounded-xl bg-[#0e1628] border border-slate-700/80 p-3">
-              <div className="text-xl font-extrabold font-mono-tech text-emerald-400">
-                {state.solvedDeductionIds.length}/{episode.deductions.length}
-              </div>
-              <div className="text-xs text-slate-400">Dây nối Suy luận</div>
+              <div className="text-xs text-slate-400">Manh mối đã lưu</div>
             </div>
             <div className="rounded-xl bg-[#0e1628] border border-slate-700/80 p-3">
               <div className="text-xl font-extrabold font-mono-tech text-sky-400">

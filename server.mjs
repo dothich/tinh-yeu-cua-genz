@@ -11,6 +11,7 @@ import {
   DEFAULT_GEMINI_MODEL,
   buildCharacterSystemInstruction,
   buildConversationInput,
+  getLockedNodeReason,
   sanitizeAiResponse,
 } from './shared/aiChatEngine.mjs';
 
@@ -142,6 +143,11 @@ const server = http.createServer(async (req, res) => {
       }
       if (!userMessage || userMessage.length > 500) {
         return sendJson(res, 400, { ok: false, error: 'Tin nhắn phải từ 1 đến 500 ký tự.' });
+      }
+
+      const lockedReason = getLockedNodeReason(payload.gameState?.currentNodeId);
+      if (lockedReason) {
+        return sendJson(res, 403, { ok: false, error: lockedReason });
       }
 
       const headerKey = String(req.headers['x-user-gemini-key'] || '').trim();

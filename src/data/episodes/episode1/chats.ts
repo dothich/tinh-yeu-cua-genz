@@ -96,6 +96,8 @@ export const EP1_THREADS: ChatThreadDefinition[] = [
       },
       u443_go_dark: {
         id: 'u443_go_dark',
+        availability: 'offline',
+        unavailableReason: 'KHÔNG_TÊN // #443 đã tắt sóng ngoại tuyến.',
         messages: [
           { id: 'u443_m6', senderId: 'unknown443', text: 'Tao tắt sóng đây. Tự mà lần ra đi.', timestamp: '20:13' },
           { id: 'u443_m7', senderId: 'system', text: 'KHÔNG_TÊN // #443 đã ngoại tuyến.', timestamp: '20:13' },
@@ -155,6 +157,8 @@ export const EP1_THREADS: ChatThreadDefinition[] = [
         id: 'u443_finale_close',
         triggerGlitch: true,
         isEndingTrigger: true,
+        availability: 'offline',
+        unavailableReason: 'Mất tín hiệu từ KHÔNG_TÊN // #443.',
         messages: [
           {
             id: 'u443_f5',
@@ -572,6 +576,8 @@ export const EP1_THREADS: ChatThreadDefinition[] = [
       huy_excuse_printer: {
         id: 'huy_excuse_printer',
         setFlags: ['huy_lied_about_printer'],
+        availability: 'offline',
+        unavailableReason: 'Đặng Gia Huy đã tắt trạng thái hoạt động — không phản hồi tin nhắn.',
         messages: [
           { id: 'hy_e1', senderId: 'huy', text: '...', timestamp: '20:54' },
           { id: 'hy_e2', senderId: 'huy', text: 'Haha tưởng gì. Máy in cũ phòng CLB bị chạy chậm 1 tiếng cả tháng nay rồi.', timestamp: '20:55' },
@@ -879,6 +885,8 @@ export const EP1_THREADS: ChatThreadDefinition[] = [
       cuong_threat: {
         id: 'cuong_threat',
         setFlags: ['cuong_threatened'],
+        availability: 'blocked',
+        unavailableReason: 'Bạn không thể trả lời cuộc trò chuyện này (Vũ Mạnh Cường đã chặn bạn).',
         messages: [
           { id: 'cg_m4', senderId: 'cuong', text: 'Đường từ nhà mày ra cổng 977 Bình Giã tối đèn lắm. Biết điều thì câm mồm lại.', timestamp: '21:19' },
           { id: 'cg_m5', senderId: 'system', text: 'Vũ Mạnh Cường đã chặn tin nhắn từ bạn.', timestamp: '21:19' },

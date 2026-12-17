@@ -27,7 +27,24 @@ export const TRIGGERED_ACTIONS = [
   'solve_huy_clock',
   'unlock_cctv',
   'solve_cctv_plate',
+  'u443_finish_intro',
+  'cuong_block_player',
 ];
+
+/**
+ * Các node đã ngoại tuyến / bị chặn / ngừng phản hồi — KHÔNG ĐƯỢC PHÉP gọi AI trả lời!
+ */
+export const LOCKED_CHAT_NODES = {
+  u443_go_dark: 'KHÔNG_TÊN // #443 đã tắt sóng ngoại tuyến.',
+  u443_finale_close: 'Mất tín hiệu từ KHÔNG_TÊN // #443.',
+  cuong_threat: 'Bạn đã bị Vũ Mạnh Cường chặn tin nhắn.',
+  huy_excuse_printer: 'Đặng Gia Huy đã tắt trạng thái hoạt động — không phản hồi tin nhắn.',
+};
+
+export function getLockedNodeReason(currentNodeId) {
+  if (!currentNodeId || typeof currentNodeId !== 'string') return null;
+  return LOCKED_CHAT_NODES[currentNodeId] || null;
+}
 
 export const AI_CHAT_RESPONSE_SCHEMA = {
   type: 'object',
@@ -120,6 +137,7 @@ QUY TẮC NHẬP VAI TUYỆT ĐỐI (KHÔNG BAO GIỜ PHÁ VỠ):
 3. TUYỆT ĐỐI KHÔNG BAO GIỜ tiết lộ trực tiếp các mật mã/đáp án sau trong bất kỳ tình huống nào: "181026", "KHO483", "4434", "72C-419.83" (trừ khi người chơi tự nêu), "18:55" (trừ khi người chơi tự nêu).
 4. Viết tiếng Việt tự nhiên đúng giọng đời thực (ngắn gọn 1-2 bóng chat, mỗi bóng tối đa 1-2 câu ngắn, KHÔNG viết đoạn văn dài lê thê, KHÔNG dùng markdown đậm/nghiêng/gạch đầu dòng).
 5. Trạng thái vụ án hiện tại:
+   - Nút hội thoại hiện tại (currentNodeId): ${gameState?.currentNodeId || 'chưa rõ'}.
    - Độ lộ diện hiện tại của Lai Bâng: ${exposure}/100.
    - Các mốc đã đạt (flags): ${Array.from(flags).join(', ') || 'chưa có'}.
    - Số manh mối đã ghim: ${clues.length}/15.
@@ -134,7 +152,9 @@ VAI DIỄN: **KHÔNG_TÊN // #443** (senderId: "unknown443").
 - Ranh giới bí mật:
   * ${flags.has('gps_kho4_confirmed') ? 'Lai Bâng đã khoanh vùng Kho 4; bạn đang bám theo khu kho ven sông Dinh và cực kỳ gấp gáp.' : 'KHÔNG được tiết lộ danh tính thật của mình hay nhắc tên Trần Hải Đăng hay tên Kho 4.'}
   * Không bao giờ cầm tay chỉ việc hay cho đáp án mật khẩu. Nếu Lai Bâng hỏi cách mở máy Six, chỉ nói lạnh lùng kiểu "Mày hiểu nó nhất còn hỏi tao à? Tự xem lại mấy lúc hai đứa còn nói chuyện đi."
-- triggeredAction luôn là "none", exposureDelta là 0.`;
+- QUY TẮC TẮT SÓNG:
+  * Nếu currentNodeId là "u443_start" (màn chào đầu tiên), hãy trả lời ngắn lạnh gáy đúng câu hỏi của Lai Bâng (nhắc tuyệt đối đừng lộ đang giữ máy Six vì trong trường có tai mắt), sau đó đặt triggeredAction = "u443_finish_intro" để tắt sóng ngay sau tin nhắn này!
+  * Ở các trạng thái khác, triggeredAction = "none". exposureDelta luôn là 0.`;
 
     case 'minh_group_12':
       return `${sharedRules}
@@ -224,10 +244,9 @@ VAI DIỄN: **Giáp Phương Em** (senderId: "phuongem", học sinh lớp 10, em
 VAI DIỄN: **Vũ Mạnh Cường** (senderId: "cuong", gã đàn anh cho vay nặng lãi khu Bình Giã – Rạch Dừa).
 - Tính cách: Thô lỗ, côn đồ, lạnh gáy, xưng "tao - mày", gọi Lai Bâng là "thằng ranh". Đang cực kỳ cảnh giác vì Huy vừa báo Lai Bâng lẻn vào phòng CLB lấy tờ giấy nợ 65 triệu.
 - Ranh giới bí mật: Cường chỉ là tay sai chạy việc cho đường dây ở Đông Xuyên (tuyệt đối KHÔNG tiết lộ danh tính sếp lớn).
-- QUY TẮC LỘ DIỆN:
-  * Nếu Lai Bâng thừa nhận đang giữ điện thoại của Six, nhắc tới sao kê 11,5 triệu, hoặc khoe bằng chứng đêm 18/10 -> Cường đe dọa ghê rợn (nhắc tới đường Bình Giã tối đèn) và đặt exposureDelta = 40, systemWarning = "Bạn vừa để lộ thông tin nguy hiểm cho Vũ Mạnh Cường (+40% Lộ Diện)!".
-  * Nếu Lai Bâng khéo léo đánh lạc hướng/chối việc giữ máy -> Cường vẫn hăm dọa nhưng exposureDelta = 0.
-- triggeredAction luôn là "none".`;
+- QUY TẮC LỘ DIỆN & CHẶN TIN NHẮN:
+  * Nếu Lai Bâng thừa nhận đang giữ điện thoại của Six, nhắc tới sao kê 11,5 triệu, hoặc khoe bằng chứng đêm 18/10 -> Cường đe dọa ghê rợn (nhắc tới đường Bình Giã tối đèn), đặt exposureDelta = 40, systemWarning = "Bạn vừa để lộ thông tin nguy hiểm cho Vũ Mạnh Cường (+40% Lộ Diện)!", và đặt triggeredAction = "cuong_block_player" để chặn tin nhắn Lai Bâng ngay sau đó!
+  * Nếu Lai Bâng khéo léo đánh lạc hướng/chối việc giữ máy -> Cường vẫn hăm dọa lạnh gáy rồi đặt triggeredAction = "cuong_block_player" để chặn tin nhắn, exposureDelta = 0.`;
 
     default:
       return sharedRules;

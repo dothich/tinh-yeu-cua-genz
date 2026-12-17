@@ -129,6 +129,16 @@ export const EP1_CALL_LOGS: CallLogEntry[] = [
     note: 'Gọi ngay trước khi Six rời khỏi cổng trường (19:42)!',
   },
   {
+    id: 'cl_pa_5',
+    phone: 'phuonganh',
+    displayName: 'Trực ban Hình sự P. Rạch Dừa',
+    phoneNumber: '0254-385-1113',
+    time: '11/12 — 19:05',
+    duration: '00:42',
+    direction: 'outgoing',
+    note: 'Cuộc gọi đi đúng 1 ngày trước tối mất tích — nhưng hồ sơ Công an phường lại ghi chưa từng nhận trình báo trước 12/12!',
+  },
+  {
     id: 'cl_pa_2',
     phone: 'phuonganh',
     displayName: 'Số máy bàn lạ (Vũng Tàu)',
@@ -266,6 +276,34 @@ export const EP1_DIALABLE_NUMBERS: DialableNumber[] = [
     ],
   },
   {
+    number: '02543851113',
+    displayNumber: '0254-385-1113',
+    callerLabel: 'Trực ban Hình sự P. Rạch Dừa',
+    subtitle: 'Đường dây nóng • Phường Rạch Dừa, TP. Vũng Tàu',
+    setFlagOnCall: 'called_police_desk_anomaly',
+    transcript: [
+      {
+        speaker: '[Cán bộ trực ban nhấc máy]',
+        text: '“Alo, trực ban Công an Phường Rạch Dừa nghe đây.”',
+        sfx: 'voice',
+      },
+      {
+        speaker: 'Lai Bâng',
+        text: '“Chú ơi cho cháu tra lại nhật ký cuộc gọi cầu cứu lúc 19:05 tối 11/12 của nữ sinh lớp 12 trường Nguyễn Huệ tên Six được không ạ?”',
+        sfx: 'voice',
+      },
+      {
+        speaker: '[Tiếng gõ bàn phím lục sổ điện tử... Im lặng 4 giây]',
+        text: '“Lạ nhỉ... Tối 11/12 từ 19:00 đến 19:30 đường dây nóng KHÔNG CÓ bất kỳ bản ghi cuộc gọi nào mang số đó. Nhật ký ca trực tối 11/12 đã bị một tài khoản nội bộ xóa tay lúc 20:10 cùng ngày...”',
+        sfx: 'metal',
+      },
+      {
+        speaker: '[Tiếng ngắt máy vội vã]',
+        text: '“Khoan đã, cháu là ai? Mấy chuyện sổ trực ban nội bộ cháu không được hỏi đâu!” [TÚT TÚT TÚT]',
+      },
+    ],
+  },
+  {
     number: '0914431212',
     displayNumber: '0914-431-212',
     callerLabel: 'Đặng Gia Huy',
@@ -286,6 +324,7 @@ export const EP1_INCOMING_CALLS: IncomingCallScript[] = [
     callerName: 'SỐ ẨN DANH // #443',
     callerNumber: 'PRIVATE NUMBER • MÃ HÓA',
     subtitle: 'Cuộc gọi khẩn cấp qua đường truyền nhiễu',
+    audioSrc: './assets/audio/call_443.wav',
     lines: [
       {
         id: 'ic_1',

@@ -51,6 +51,8 @@ const MIME_TYPES = {
   '.svg': 'image/svg+xml',
   '.webp': 'image/webp',
   '.ico': 'image/x-icon',
+  '.wav': 'audio/wav',
+  '.mp3': 'audio/mpeg',
 };
 
 if (!fs.existsSync(path.join(DIST_DIR, 'index.html'))) {

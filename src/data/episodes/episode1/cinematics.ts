@@ -63,6 +63,38 @@ export const EP1_CUTSCENES: CutsceneScript[] = [
     ],
     ctaLabel: 'Mở ngay tin nhắn #443',
   },
+  {
+    id: 'cs_ending_police',
+    triggerFlag: 'finale_police',
+    chapterTag: 'CAO TRÀO TẬP 1 • NHÁNH A — 21:58, KCN ĐÔNG XUYÊN',
+    title: 'Còi Hụ Đêm Mưa — Kho Lạnh Trống Rỗng',
+    backgroundImg: './assets/clues/live_bracelet.jpg',
+    mood: 'shock',
+    lines: [
+      '12 phút sau cuộc gọi khẩn cho Đại Úy Bốp Bốp, ánh đèn xanh đỏ và tiếng còi hụ cảnh sát xé toạc màn mưa dọc trục đường 30/4.',
+      'Cửa cuốn sắt Cụm Kho Lạnh Số 4 bị cắt khóa kéo bật lên. Bên trong nồng nặc mùi hóa chất tẩy rửa công nghiệp...',
+      'Kho lạnh hoàn toàn trống rỗng. Dưới ánh đèn pin, trên nền xi măng ướt chỉ còn lại sợi dây thừng mới cắt và chiếc vòng tay bạc hình ngôi sao vẫn còn ấm hơi tay.',
+      'Ai đó đã kịp báo tin cho chiếc bán tải đen 72C-419.83 đưa Six rời đi trước khi lực lượng ập vào đúng 4 phút...',
+      'Từ tối nay, cuộc săn tìm bước sang màn tối hơn nhiều. Ai là kẻ nội gián đứng ngay cạnh tôi?',
+    ],
+    ctaLabel: 'Xem tổng kết Tập 1',
+  },
+  {
+    id: 'cs_ending_solo',
+    triggerFlag: 'finale_solo',
+    chapterTag: 'CAO TRÀO TẬP 1 • NHÁNH B — 21:54, ĐƯỜNG 30 THÁNG 4',
+    title: 'Ánh Đèn Pha Trên Đường 30/4',
+    backgroundImg: './assets/clues/cctv_gate443.jpg',
+    mood: 'shock',
+    lines: [
+      'Tôi không chờ thêm được một giây nào nữa. Khoác vội áo mưa, tôi rồ ga phóng xuyên qua cơn mưa nặng hạt từ Bình Giã lao thẳng ra KCN Đông Xuyên.',
+      'Đúng khúc cua tối đèn rẽ vào cổng KCN, hai luồng đèn pha trắng lóa gầm rú lao ngược chiều ép tôi sát lề đường — một chiếc Ford Ranger đen biển 72C-419.83!',
+      'Trong một tích tắc khi hai xe lướt sát qua nhau, khe kính ghế sau hé mở — một bàn tay mảnh khảnh dính máu đập mạnh lên mặt kính: CHÍNH LÀ SIX!',
+      'Chiếc bán tải rồ ga bứt tốc biến mất vào màn mưa hướng về ngã tư Chí Linh. Đúng giây đó, điện thoại trong túi tôi rung bần bật tin nhắn từ Giáp Phương Em...',
+      '“Anh Bâng ơi đừng về nhà một mình!! Có một người đàn ông mặc áo mưa đen đang đứng ngay đầu hẻm nhà anh!!”',
+    ],
+    ctaLabel: 'Xem tổng kết Tập 1',
+  },
 ];
 
 export const EP1_FLASHLIGHT_ITEMS: FlashlightItem[] = [

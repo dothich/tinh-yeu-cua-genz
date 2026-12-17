@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { CheckCircle2, Mic, Pause, Play, Radio, Sparkles } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { CheckCircle2, Mic, Pause, Play, Radio, Sparkles, Volume2 } from 'lucide-react';
 import { useGame } from '../../../store/useGameStore';
 import { VoiceMemoItem } from '../../../types/game';
 import { soundEngine } from '../../../utils/soundEngine';
@@ -17,64 +17,134 @@ export const VoiceMemoApp: React.FC = () => {
   );
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentSec, setCurrentSec] = useState(0);
-  const [lastPlayedCueId, setLastPlayedCueId] = useState<string | null>(null);
+  const [durationSec, setDurationSec] = useState(selectedMemo.durationSec);
+  const [hasListened, setHasListened] = useState(false);
+  const playedCuesRef = useRef<Set<string>>(new Set());
+  const audioRef = useRef<HTMLAudioElement | null>(null);
 
+  // Đồng bộ file audio thật với trạng thái bật/tắt âm thanh của game
+  useEffect(() => {
+    const audio = audioRef.current;
+    if (!audio) return;
+    audio.muted = !state.soundEnabled;
+  }, [state.soundEnabled, selectedMemo.id]);
+
+  // Fallback timer nếu file audio chưa tải được hoặc không có audioSrc
   useEffect(() => {
     if (!isPlaying) return;
+    if (selectedMemo.audioSrc && audioRef.current) return;
     const timer = window.setInterval(() => {
       setCurrentSec((prev) => {
-        if (prev + 1 >= selectedMemo.durationSec) {
+        if (prev + 1 >= durationSec) {
           setIsPlaying(false);
-          return selectedMemo.durationSec;
+          return durationSec;
         }
         return prev + 1;
       });
-    }, 550);
+    }, 900);
     return () => window.clearInterval(timer);
-  }, [isPlaying, selectedMemo.durationSec]);
+  }, [isPlaying, durationSec, selectedMemo.audioSrc]);
 
+  // Phát thêm hiệu ứng môi trường (mưa mái tôn, còi tàu, cửa cuốn, vỡ kính) đúng mốc thời gian
   useEffect(() => {
     if (!isPlaying) return;
-    const activeSeg = selectedMemo.segments.find(
-      (seg) => currentSec >= seg.startSec && currentSec < seg.endSec
-    );
-    if (
-      activeSeg &&
-      activeSeg.id !== lastPlayedCueId &&
-      activeSeg.sfxTag &&
-      activeSeg.sfxTag !== 'voice'
-    ) {
-      soundEngine.playVoiceMemoCue(activeSeg.sfxTag);
-      setLastPlayedCueId(activeSeg.id);
+    for (const seg of selectedMemo.segments) {
+      if (
+        seg.sfxTag &&
+        seg.sfxTag !== 'voice' &&
+        currentSec >= seg.startSec &&
+        !playedCuesRef.current.has(seg.id)
+      ) {
+        soundEngine.playVoiceMemoCue(seg.sfxTag);
+        playedCuesRef.current.add(seg.id);
+      }
     }
-  }, [currentSec, isPlaying, lastPlayedCueId, selectedMemo.segments]);
+  }, [currentSec, isPlaying, selectedMemo.segments]);
 
   const isAnalyzed = state.analyzedVoiceMemoIds.includes(selectedMemo.id);
 
-  const handleTogglePlay = () => {
-    if (currentSec >= selectedMemo.durationSec) {
-      setCurrentSec(0);
-      setLastPlayedCueId(null);
+  const handleTogglePlay = async () => {
+    const audio = audioRef.current;
+    if (isPlaying) {
+      audio?.pause();
+      setIsPlaying(false);
+      return;
     }
-    setIsPlaying((p) => !p);
+
+    if (currentSec >= durationSec - 0.5) {
+      setCurrentSec(0);
+      playedCuesRef.current.clear();
+      if (audio) audio.currentTime = 0;
+    }
+
+    setHasListened(true);
+    setIsPlaying(true);
+    if (audio && selectedMemo.audioSrc) {
+      try {
+        audio.muted = !state.soundEnabled;
+        await audio.play();
+      } catch {
+        // Nếu trình duyệt chặn autoplay, fallback vẫn chạy tiến trình phụ đề
+      }
+    }
+  };
+
+  const handleSeek = (sec: number) => {
+    setCurrentSec(sec);
+    setHasListened(true);
+    playedCuesRef.current.clear();
+    if (audioRef.current) {
+      audioRef.current.currentTime = Math.min(sec, audioRef.current.duration || durationSec);
+    }
   };
 
   const handleSelectMemo = (memo: VoiceMemoItem) => {
+    audioRef.current?.pause();
     setIsPlaying(false);
     setCurrentSec(0);
-    setLastPlayedCueId(null);
+    setDurationSec(memo.durationSec);
+    setHasListened(false);
+    playedCuesRef.current.clear();
     setSelectedMemo(memo);
   };
 
   return (
     <div className="h-full flex flex-col bg-[#0f172a] text-slate-100">
-      <div className="px-4 py-3.5 border-b border-slate-800 bg-[#131d33]">
-        <h2 className="text-base font-bold text-sky-300 flex items-center gap-2">
-          <Mic className="w-5 h-5" /> Ghi Âm — Six
-        </h2>
-        <p className="text-xs text-slate-400 mt-0.5">
-          {episode.voiceMemos.length} bản ghi âm lưu cục bộ
-        </p>
+      {/* Thẻ Audio thật phát giọng nói diễn xuất Tiếng Việt */}
+      {selectedMemo.audioSrc && (
+        <audio
+          key={selectedMemo.id}
+          ref={audioRef}
+          src={selectedMemo.audioSrc}
+          preload="auto"
+          onLoadedMetadata={(e) => {
+            const d = e.currentTarget.duration;
+            if (Number.isFinite(d) && d > 1) setDurationSec(Math.ceil(d));
+          }}
+          onTimeUpdate={(e) => {
+            setCurrentSec(e.currentTarget.currentTime);
+          }}
+          onEnded={() => {
+            setIsPlaying(false);
+            setCurrentSec(durationSec);
+          }}
+        />
+      )}
+
+      <div className="px-4 py-3.5 border-b border-slate-800 bg-[#131d33] flex items-center justify-between gap-2">
+        <div>
+          <h2 className="text-base font-bold text-sky-300 flex items-center gap-2">
+            <Mic className="w-5 h-5" /> Ghi Âm — Six
+          </h2>
+          <p className="text-xs text-slate-400 mt-0.5">
+            {episode.voiceMemos.length} bản ghi âm lưu cục bộ
+          </p>
+        </div>
+        {selectedMemo.audioSrc && (
+          <span className="px-2 py-1 rounded-lg bg-sky-500/15 border border-sky-400/35 text-[10px] font-mono-tech font-bold text-sky-300 flex items-center gap-1">
+            <Volume2 className="w-3 h-3" /> ÂM THANH THẬT
+          </span>
+        )}
       </div>
 
       <div className="p-3 border-b border-slate-800 flex gap-2 overflow-x-auto shrink-0">
@@ -121,7 +191,7 @@ export const VoiceMemoApp: React.FC = () => {
         <div className="h-11 flex items-center justify-between gap-0.5 px-2 bg-[#0b1120] rounded-xl border border-slate-800">
           {Array.from({ length: 36 }).map((_, idx) => {
             const pct = (idx / 36) * 100;
-            const prog = (currentSec / selectedMemo.durationSec) * 100;
+            const prog = durationSec > 0 ? (currentSec / durationSec) * 100 : 0;
             const passed = pct <= prog;
             const baseHeight = 25 + ((idx * 19 + 7) % 65);
             return (
@@ -146,24 +216,22 @@ export const VoiceMemoApp: React.FC = () => {
           <input
             type="range"
             min={0}
-            max={selectedMemo.durationSec}
-            value={currentSec}
-            onChange={(e) => {
-              setCurrentSec(Number(e.target.value));
-              setLastPlayedCueId(null);
-            }}
+            max={durationSec}
+            step={0.5}
+            value={Math.min(currentSec, durationSec)}
+            onChange={(e) => handleSeek(Number(e.target.value))}
             className="flex-1 accent-[#d9a85b] h-1.5 cursor-pointer"
           />
-          <span>{formatSec(selectedMemo.durationSec)}</span>
+          <span>{formatSec(durationSec)}</span>
         </div>
       </div>
 
       <div className="flex-1 overflow-y-auto p-3.5 space-y-2.5">
-        {currentSec === 0 && !isPlaying ? (
+        {!hasListened && currentSec === 0 ? (
           <div className="h-full flex flex-col items-center justify-center text-center px-6 py-8 text-slate-400 space-y-2">
             <Radio className="w-8 h-8 text-slate-600" />
             <p className="text-xs leading-relaxed">
-              Nhấn nút <b className="text-slate-200">Phát</b> (hoặc kéo thanh thời gian) để nghe trực tiếp và gỡ băng âm thanh của bản ghi âm này.
+              Nhấn nút <b className="text-slate-200">Phát</b> để nghe trực tiếp giọng nói và tạp âm môi trường trong bản ghi âm này.
             </p>
           </div>
         ) : (
@@ -176,7 +244,7 @@ export const VoiceMemoApp: React.FC = () => {
                   key={seg.id}
                   type="button"
                   onClick={() => {
-                    setCurrentSec(seg.startSec);
+                    handleSeek(seg.startSec);
                     if (seg.sfxTag && seg.sfxTag !== 'voice') {
                       soundEngine.playVoiceMemoCue(seg.sfxTag);
                     }
@@ -200,7 +268,7 @@ export const VoiceMemoApp: React.FC = () => {
         )}
       </div>
 
-      {selectedMemo.setFlagOnAnalyze && currentSec >= 30 && (
+      {selectedMemo.setFlagOnAnalyze && currentSec >= Math.min(12, durationSec - 2) && (
         <div className="p-3.5 border-t border-slate-800 bg-[#131d33] shrink-0">
           <button
             type="button"

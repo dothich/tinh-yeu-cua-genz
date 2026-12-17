@@ -12,12 +12,13 @@ import {
 import { useGame } from '../../store/useGameStore';
 
 export const EpisodeEndModal: React.FC = () => {
-  const { state, episode, resetGame, exportSaveJson } = useGame();
+  const { state, episode, activeCutscene, resetGame, exportSaveJson } = useGame();
   const [dismissed, setDismissed] = useState(false);
 
-  if (!state.endingReached || dismissed) return null;
+  if (!state.endingReached || activeCutscene || dismissed) return null;
 
   const isSecret = state.endingReached === 'secret';
+  const isSoloBranch = state.flags.includes('finale_solo');
   const hintsUsed = Object.values(state.revealedHints).reduce((s, n) => s + n, 0);
   const detectiveRank =
     isSecret && state.exposure <= 15 && hintsUsed === 0
@@ -77,8 +78,25 @@ export const EpisodeEndModal: React.FC = () => {
         </div>
 
         <div className="p-6 space-y-4">
+          <div className="rounded-xl bg-[#0e1628] border border-sky-400/40 px-4 py-2.5 text-xs text-sky-200 flex items-center justify-between gap-2">
+            <span className="font-mono-tech font-bold uppercase tracking-wider">
+              {isSoloBranch
+                ? 'NHÁNH CAO TRÀO B • ĐUỔI THEO TRÊN ĐƯỜNG 30/4'
+                : 'NHÁNH CAO TRÀO A • PHONG TỎA KHO LẠNH SỐ 4'}
+            </span>
+            <span className="text-slate-400 font-mono-tech">Đã lưu cho Tập 2</span>
+          </div>
+
           <p className="text-sm text-slate-100 leading-relaxed">
-            Chiếc vòng tay bạc hình ngôi sao dính máu tươi và mảnh giấy viết vội 3 phút trước khẳng định một sự thật lạnh sống lưng: <b>Six vẫn còn sống</b> — nhưng kẻ bắt cóc đã phát hiện ra <b>Lai Bâng</b> là người đang mở khóa chiếc điện thoại và lập tức di chuyển cô khỏi Kho 4 ven Sông Dinh!
+            {isSoloBranch ? (
+              <>
+                Giữa cơn mưa mù mịt trên đường 30/4, bạn đã tận mắt nhìn thấy bàn tay dính máu của <b>Six</b> đập vào kính sau chiếc bán tải đen <b>72C-419.83</b> trước khi nó rồ ga mất hút về hướng Chí Linh — đồng nghĩa cô vẫn còn sống nhưng đang bị đưa đi nơi khác!
+              </>
+            ) : (
+              <>
+                Còi xe công an xé toạc màn mưa ập vào Cụm Kho Lạnh Số 4, nhưng kẻ bắt cóc đã kịp đưa <b>Six</b> rời đi trước đúng <b>4 phút</b> — bỏ lại chiếc vòng tay bạc hình ngôi sao vẫn còn ấm hơi tay và dấu hỏi lạnh gáy về <b>kẻ nội gián</b>!
+              </>
+            )}
           </p>
 
           {isSecret ? (

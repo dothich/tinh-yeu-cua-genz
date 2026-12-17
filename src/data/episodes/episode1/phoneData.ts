@@ -293,7 +293,7 @@ export const EP1_NOTES: NoteItem[] = [
     clueId: 'clue_secret_note',
     setFlagOnUnlock: 'note_secret_unlocked',
     content:
-      'CHIẾC THẺ NHỚ TRONG PHÒNG CLB ĐÃ BIẾN MẤT!\nChỉ có Đặng Gia Huy có chìa khóa dự phòng. Huy vừa nhắn bảo ra hẻm cổng phụ 443 lấy đồ gấp — tôi linh cảm đây là cái bẫy.\n\nBâng à, nếu anh đang đọc được dòng này nghĩa là chuyện xấu nhất đã xảy ra:\n1. Đêm 18/10 tôi vô tình chụp được cảnh bọn chúng thủ tiêu một người đàn ông trong cụm nhà kho cũ ven sông Dinh (KCN Đông Xuyên). Vũ Mạnh Cường là kẻ đứng giữa tống tiền tôi 4 lần.\n2. Tôi đã xóa bản ảnh gốc khỏi thư viện chính nhưng vẫn giữ 1 bản nén trong mục "Đã xóa gần đây".\n3. Nếu tôi bị bắt đi, tôi sẽ cố bật Ghi Âm trong túi áo khoác để ghi lại âm thanh nơi chúng đưa tôi tới.\n\n[TÁI BÚT — MÃ PIN 4 SỐ]:\nCổng mới đường Bùi Thiện Ngộ nơi anh vẫn đợi em + Con số ám ảnh đêm 18/10.\nHãy báo Công an — ĐỪNG ĐI MỘT MÌNH!',
+      'CHIẾC THẺ NHỚ TRONG PHÒNG CLB ĐÃ BIẾN MẤT!\nChỉ có Đặng Gia Huy có chìa khóa dự phòng. Huy vừa nhắn bảo ra hẻm cổng phụ 443 lấy đồ gấp — tôi linh cảm đây là cái bẫy.\n\nBâng à, nếu anh đang đọc được dòng này nghĩa là chuyện xấu nhất đã xảy ra:\n1. Đêm 18/10 tôi vô tình chụp được cảnh bọn chúng thủ tiêu một người đàn ông trong cụm nhà kho cũ ven sông Dinh (KCN Đông Xuyên). Vũ Mạnh Cường là kẻ đứng giữa tống tiền tôi 4 lần.\n2. Tối qua 11/12 tôi đã lấy hết can đảm gọi lên số trực ban Hình sự P. Rạch Dừa cầu cứu... nhưng chỉ 2 tiếng sau tụi nó lập tức biết tôi sắp báo công an. Đừng tin hoàn toàn bất kỳ ai!\n3. Tôi đã xóa bản ảnh gốc khỏi thư viện chính nhưng vẫn giữ 1 bản nén trong mục "Đã xóa gần đây". Nếu bị bắt đi, tôi sẽ cố bật Ghi Âm trong túi áo khoác.\n\n[TÁI BÚT — MÃ PIN 4 SỐ]:\nCổng mới đường Bùi Thiện Ngộ nơi anh vẫn đợi em + Con số ám ảnh đêm 18/10.\nĐỪNG ĐI MỘT MÌNH!',
   },
 ];
 
@@ -302,8 +302,9 @@ export const EP1_VOICE_MEMOS: VoiceMemoItem[] = [
     id: 'vm_old_oct',
     filename: 'REC_20261015_1720.m4a',
     recordedAt: '15/10/2026 — 17:20',
-    durationSec: 18,
+    durationSec: 16,
     locationNote: 'Ghế đá sân sau THPT Nguyễn Huệ',
+    audioSrc: './assets/audio/voicememo_oct.wav',
     clueId: 'clue_1810_shift',
     segments: [
       {
@@ -317,7 +318,7 @@ export const EP1_VOICE_MEMOS: VoiceMemoItem[] = [
       {
         id: 'vmo_2',
         startSec: 9,
-        endSec: 18,
+        endSec: 16,
         speaker: 'Lai Bâng',
         text: '"Ừ, hứa. Chiếc vòng ngôi sao đeo cho kỹ đó, làm mất là khỏi đòi quà sinh nhật."',
         sfxTag: 'voice',
@@ -328,15 +329,16 @@ export const EP1_VOICE_MEMOS: VoiceMemoItem[] = [
     id: 'vm_night_1212',
     filename: 'REC_20261212_2041.m4a',
     recordedAt: '12/12/2026 — 20:41',
-    durationSec: 47,
+    durationSec: 21,
     locationNote: 'Tín hiệu yếu — Ghi âm trong túi áo khoác',
+    audioSrc: './assets/audio/voicememo_1212.wav',
     clueId: 'clue_voicememo_0047',
     setFlagOnAnalyze: 'voicememo_analyzed',
     segments: [
       {
         id: 'vm_1',
         startSec: 0,
-        endSec: 10,
+        endSec: 4,
         speaker: '[Âm thanh môi trường]',
         text: '[Tiếng vải áo cọ xát mạnh... Tiếng mưa rào xối xả gõ rầm rầm vang dội lên bề mặt kim loại rộng phía trên đầu.]',
         sfxTag: 'rain',
@@ -344,16 +346,16 @@ export const EP1_VOICE_MEMOS: VoiceMemoItem[] = [
       },
       {
         id: 'vm_2',
-        startSec: 10,
-        endSec: 17,
-        speaker: 'Giọng Six (thở gấp, bị bịt miệng một phần)',
-        text: '"Ưm... thả tôi ra! Tôi đã chuyển đủ tiền cho anh Cường rồi mà..."',
+        startSec: 2,
+        endSec: 8,
+        speaker: 'Giọng Six (thở gấp, hoảng loạn)',
+        text: '"Ưm... thả tôi ra! Tôi đã chuyển đủ tiền cho anh Cường rồi mà... làm ơn tha cho tôi đi!"',
         sfxTag: 'voice',
       },
       {
         id: 'vm_3',
-        startSec: 17,
-        endSec: 26,
+        startSec: 8,
+        endSec: 12,
         speaker: '[Âm thanh nền từ xa]',
         text: '[UÙÙÙÙÙ... Tiếng còi tàu thủy trầm đục kéo dài vang qua mặt nước từ phía gần đó.]',
         sfxTag: 'horn',
@@ -361,8 +363,8 @@ export const EP1_VOICE_MEMOS: VoiceMemoItem[] = [
       },
       {
         id: 'vm_4',
-        startSec: 26,
-        endSec: 36,
+        startSec: 12,
+        endSec: 16,
         speaker: '[Âm thanh cơ khí]',
         text: '[RÈÈÈT... KẼO KẸT... Tiếng cửa cuốn sắt nặng bị kéo sập mạnh kèm tiếng xích khóa loảng xoảng.]',
         sfxTag: 'shutter',
@@ -370,8 +372,8 @@ export const EP1_VOICE_MEMOS: VoiceMemoItem[] = [
       },
       {
         id: 'vm_5',
-        startSec: 36,
-        endSec: 47,
+        startSec: 10,
+        endSec: 21,
         speaker: 'Giọng đàn ông lạ (khàn đặc, lạnh lùng)',
         text: '"Thẻ nhớ trong phòng CLB chỉ là thẻ rỗng! Con ranh này, mày còn giấu bản sao đêm 18/10 ở đâu? Tịch thu điện thoại nó, tháo SIM vứt ra bãi rác cổng kho!" [CHOANG — tiếng máy rơi xuống sàn bê tông, màn hình nứt, ngắt ghi âm]',
         sfxTag: 'metal',

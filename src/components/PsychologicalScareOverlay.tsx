@@ -6,7 +6,8 @@ import { soundEngine } from '../utils/soundEngine';
 type ActiveScare =
   | { type: 'door_knock'; step: 'blackout' | 'text' }
   | { type: 'six_ghost'; step: 'typing' | 'word' | 'recalled' }
-  | { type: 'find_my_280m'; step: 'ping' | 'closer' };
+  | { type: 'find_my_280m'; step: 'ping' | 'closer' }
+  | { type: 'paranoia_trung'; step: 'alert' };
 
 /**
  * 3 sự kiện tâm lý bất ngờ phá vỡ cảm giác an toàn của người chơi:
@@ -134,6 +135,38 @@ export const PsychologicalScareOverlay: React.FC = () => {
     markScareTriggered,
   ]);
 
+  // Biến cố 4: Cảnh báo Paranoia nghi ngờ nội gián sau khi Trung trích xuất GPS (map_unlocked)
+  useEffect(() => {
+    if (
+      !state.started ||
+      activeCutscene ||
+      flashlightOpen ||
+      !state.flags.includes('map_unlocked') ||
+      state.triggeredScareIds.includes('scare_paranoia_trung')
+    ) {
+      return;
+    }
+
+    const timer = window.setTimeout(() => {
+      markScareTriggered('scare_paranoia_trung');
+      soundEngine.playGlitchShock();
+      soundEngine.playHeartbeat(1.2);
+      setScare({ type: 'paranoia_trung', step: 'alert' });
+      window.setTimeout(() => {
+        setScare(null);
+      }, 7200);
+    }, 4500);
+
+    return () => window.clearTimeout(timer);
+  }, [
+    state.started,
+    state.flags,
+    state.triggeredScareIds,
+    activeCutscene,
+    flashlightOpen,
+    markScareTriggered,
+  ]);
+
   if (!scare) return null;
 
   if (scare.type === 'door_knock') {
@@ -177,6 +210,21 @@ export const PsychologicalScareOverlay: React.FC = () => {
                 : 'CẬP NHẬT: 190m — Đang tiến chậm về phía hẻm nhà bạn... [MẤT TÍN HIỆU]'}
             </div>
           </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (scare.type === 'paranoia_trung') {
+    return (
+      <div className="fixed top-16 left-1/2 -translate-x-1/2 z-[65] pointer-events-none max-w-md w-full px-4">
+        <div className="rounded-2xl bg-[#100914]/95 border border-amber-400/75 shadow-[0_0_55px_rgba(245,158,11,0.35)] p-4 space-y-1.5 animate-shake">
+          <div className="text-[11px] font-mono-tech uppercase tracking-wider text-amber-300 font-extrabold">
+            [TÍN HIỆU MÃ HÓA #443 • TỰ HỦY SAU 7 GIÂY]
+          </div>
+          <p className="text-xs text-slate-100 leading-relaxed font-medium">
+            “Đoạn script thằng Hà Văn Trung vừa chạy trên máy Six có gửi 1 gói log ngược về một IP lạ ở Rạch Dừa. Đừng đưa ảnh gốc đêm 18/10 cho BẤT KỲ AI — kể cả bạn thân mày.”
+          </p>
         </div>
       </div>
     );

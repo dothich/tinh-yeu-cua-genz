@@ -286,13 +286,24 @@ describe('Tính toàn vẹn dữ liệu & Kịch bản Hardcore v3.0 — Tình y
     expect(std.endingReached).toBe('standard');
   });
 
-  it('kiểm tra đầy đủ 4 Cutscenes, 4 Vật chứng Đèn Pin, Web, Cuộc gọi và 15 Manh mối', () => {
-    expect(EPISODE_1.cutscenes).toHaveLength(4);
+  it('kiểm tra đầy đủ 6 Cutscenes (gồm 2 nhánh kết), 3 file Audio thoại thật, 4 Vật chứng Đèn Pin, Web, Cuộc gọi và 15 Manh mối', () => {
+    expect(EPISODE_1.cutscenes).toHaveLength(6);
     expect(EPISODE_1.flashlightItems).toHaveLength(4);
     expect(EPISODE_1.clues).toHaveLength(15);
     expect(EPISODE_1.deductions).toHaveLength(4);
     expect(EPISODE_1.webArticles.length).toBeGreaterThanOrEqual(5);
-    expect(EPISODE_1.dialableNumbers.length).toBeGreaterThanOrEqual(4);
+    expect(EPISODE_1.dialableNumbers.length).toBeGreaterThanOrEqual(5);
+
+    const audioRefs = [
+      ...EPISODE_1.voiceMemos.map((v) => v.audioSrc).filter(Boolean),
+      ...EPISODE_1.incomingCalls.map((c) => c.audioSrc).filter(Boolean),
+    ] as string[];
+    expect(audioRefs).toHaveLength(3);
+    for (const rel of audioRefs) {
+      const fullPath = path.join(PUBLIC_DIR, rel.replace(/^\.\//, ''));
+      expect(fs.existsSync(fullPath), `Thiếu tệp audio: ${fullPath}`).toBe(true);
+      expect(fs.statSync(fullPath).size).toBeGreaterThan(100_000);
+    }
   });
 
   it('kiểm tra AI Persona Engine & Sanitizer cho toàn bộ 8 luồng chat Gemini AI', () => {
@@ -321,7 +332,8 @@ describe('Tính toàn vẹn dữ liệu & Kịch bản Hardcore v3.0 — Tình y
 
     // Kiểm tra khóa 2 tầng cho các node ngoại tuyến / đã chặn
     expect(getLockedNodeReason('u443_go_dark')).toBeTruthy();
-    expect(getLockedNodeReason('u443_finale_close')).toBeTruthy();
+    expect(getLockedNodeReason('u443_finale_police')).toBeTruthy();
+    expect(getLockedNodeReason('u443_finale_solo')).toBeTruthy();
     expect(getLockedNodeReason('cuong_threat')).toBeTruthy();
     expect(getLockedNodeReason('huy_excuse_printer')).toBeTruthy();
     expect(getLockedNodeReason('nhan_start')).toBeNull();
@@ -330,7 +342,8 @@ describe('Tính toàn vẹn dữ liệu & Kịch bản Hardcore v3.0 — Tình y
     const cuong = EPISODE_1.threads.find((t) => t.id === 'minh_cuong')!;
     const huy = EPISODE_1.threads.find((t) => t.id === 'minh_huy')!;
     expect(u443.nodes?.u443_go_dark.availability).toBe('offline');
-    expect(u443.nodes?.u443_finale_close.availability).toBe('offline');
+    expect(u443.nodes?.u443_finale_police.availability).toBe('offline');
+    expect(u443.nodes?.u443_finale_solo.availability).toBe('offline');
     expect(cuong.nodes?.cuong_threat.availability).toBe('blocked');
     expect(huy.nodes?.huy_excuse_printer.availability).toBe('offline');
 

@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { Phone, PhoneOff, Radio, ShieldAlert } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { Phone, PhoneOff, Radio, ShieldAlert, Volume2 } from 'lucide-react';
 import { useGame } from '../../store/useGameStore';
 import { IncomingCallScript } from '../../types/game';
 import { soundEngine } from '../../utils/soundEngine';
@@ -14,6 +14,7 @@ export const IncomingCallOverlay: React.FC = () => {
   const [replyLine, setReplyLine] = useState<string | null>(null);
   const [callSec, setCallSec] = useState(0);
   const [snoozedCallId, setSnoozedCallId] = useState<string | null>(null);
+  const callAudioRef = useRef<HTMLAudioElement | null>(null);
 
   const flagSet = new Set(state.flags);
   const pendingCall: IncomingCallScript | undefined = episode.incomingCalls.find(
@@ -61,10 +62,16 @@ export const IncomingCallOverlay: React.FC = () => {
     setPhase('answered');
     setShownLines(0);
     setCallSec(0);
+    if (callAudioRef.current && pendingCall.audioSrc) {
+      callAudioRef.current.muted = !state.soundEnabled;
+      callAudioRef.current.currentTime = 0;
+      void callAudioRef.current.play().catch(() => {});
+    }
   };
 
   const handlePickChoice = (choice: IncomingCallScript['choices'][number]) => {
     soundEngine.playKeyTap();
+    callAudioRef.current?.pause();
     setReplyLine(choice.replyText);
     setPhase('closing');
     completeIncomingCall(pendingCall, choice.trustDelta, choice.suspicionDelta, false);
@@ -72,6 +79,7 @@ export const IncomingCallOverlay: React.FC = () => {
 
   const handleEndCall = () => {
     soundEngine.playKeyTap();
+    callAudioRef.current?.pause();
     completeIncomingCall(pendingCall, undefined, undefined, true);
     setPhase('ringing');
     setShownLines(0);
@@ -80,10 +88,13 @@ export const IncomingCallOverlay: React.FC = () => {
 
   return (
     <div className="absolute inset-0 z-40 bg-gradient-to-b from-[#090f1e] via-[#131c33] to-[#060913] text-slate-100 flex flex-col justify-between p-5">
+      {pendingCall.audioSrc && (
+        <audio ref={callAudioRef} src={pendingCall.audioSrc} preload="auto" />
+      )}
       {/* Header người gọi */}
       <div className="text-center pt-4">
         <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400/50 text-xs font-mono-tech font-bold text-amber-200 mb-3 animate-pulse">
-          <ShieldAlert className="w-3.5 h-3.5" />
+          {phase === 'answered' ? <Volume2 className="w-3.5 h-3.5" /> : <ShieldAlert className="w-3.5 h-3.5" />}
           {phase === 'ringing' ? 'CUỘC GỌI ĐẾN KHẨN CẤP' : `ĐANG NGHE MÁY • 00:${String(callSec).padStart(2, '0')}`}
         </div>
 

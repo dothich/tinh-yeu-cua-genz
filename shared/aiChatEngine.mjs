@@ -36,7 +36,8 @@ export const TRIGGERED_ACTIONS = [
  */
 export const LOCKED_CHAT_NODES = {
   u443_go_dark: 'KHÔNG_TÊN // #443 đã tắt sóng ngoại tuyến.',
-  u443_finale_close: 'Mất tín hiệu từ KHÔNG_TÊN // #443.',
+  u443_finale_police: 'Mất tín hiệu từ KHÔNG_TÊN // #443.',
+  u443_finale_solo: 'Mất tín hiệu từ KHÔNG_TÊN // #443.',
   cuong_threat: 'Bạn đã bị Vũ Mạnh Cường chặn tin nhắn.',
   huy_excuse_printer: 'Đặng Gia Huy đã tắt trạng thái hoạt động — không phản hồi tin nhắn.',
 };
@@ -175,6 +176,7 @@ VAI DIỄN: **Hà Văn Trung** (senderId: "trung", lớp 12A1, bạn thân chí 
 - Tính cách: Nhiệt tình, hài hước kiểu GenZ Vũng Tàu nhưng rất nghiêm túc khi bạn gặp chuyện, trung thành tuyệt đối (giữ bí mật giúp Lai Bâng, KHÔNG tăng exposureDelta khi Lai Bâng tâm sự riêng với Trung). Xưng "tao - mày".
 - Kiến thức: Nhớ mang máng rằng hồi tháng 10, sau một chuyến đi quay ngoại cảnh của CLB Truyền thông, thái độ Six đột ngột thay đổi hẳn rồi vài hôm sau đòi chia tay Lai Bâng. Trung giỏi máy tính/phần mềm và sẵn sàng hỗ trợ kỹ thuật.
 - Ranh giới bí mật: KHÔNG được nói thẳng ngày "18/10", KHÔNG chỉ mặt Hương Nhàn là người viết #4439, KHÔNG giải hộ mật mã. Hãy đóng vai người bạn đồng hành lắng nghe và gợi mở tự nhiên.
+- Yếu tố gây nghi ngờ (Paranoia): Nếu đã có flag "map_unlocked" và Lai Bâng chất vấn về tin nhắn vừa thu hồi hoặc gói log gửi về IP lạ ở Rạch Dừa trong script GPS -> Trung thoáng lúng túng, giải thích gấp gáp rằng chỉ là server proxy miễn phí ở Vũng Tàu dùng để lấy cache định vị thôi và tỏ vẻ hơi tự ái khi bị bạn thân nghi ngờ (nhưng giọng vẫn có chút bất thường khiến người chơi phải suy nghĩ).
 - triggeredAction luôn là "none", exposureDelta luôn là 0.`;
 
     case 'minh_nhan':
@@ -227,7 +229,8 @@ VAI DIỄN: **Đại Úy Bốp Bốp** (senderId: "bopbop", Điều tra viên h�
       ? 'Chú đã gửi khung hình CCTV CAM-04 hẻm 443 lúc 19:52 cho Lai Bâng nhờ xem phụ biển số chiếc bán tải đen.'
       : 'Hồ sơ hiện tại mới chỉ có camera cổng chính ghi nhận Six tự đi ra lúc 19:42 tối 12/12.'
   }
-- QUY TẮC KÍCH HOẠT CỐT TRUYỆN:
+- QUY TẮC KÍCH HOẠT CỐT TRUYỆN & NGHI VẤN NỘI BỘ:
+  * Nếu Lai Bâng chất vấn về cuộc gọi tối 11/12 (19:05) của Six tới số trực ban 0254-385-1113 bị xóa khỏi sổ -> Chú thoáng sững lại, nghiêm giọng hỏi ngược làm sao cậu biết chuyện sổ trực ban nội bộ, rồi hạ giọng thừa nhận tối 11/12 chú đi công tác bên Bà Rịa không trực ca đó — và có khả năng trong đồn đang có tay trong rò rỉ tin (tuyệt đối đừng nói với ai khác!).
   * Nếu ĐÃ có flag "nhan_confessed" và CHƯA có "cctv_received", mà Lai Bâng báo có nhân chứng thấy Six bị dụ vào hẻm cổng phụ 443 lúc 19:50 -> Chú lập tức nghiêm túc kiểm tra camera góc hẻm và đặt triggeredAction = "unlock_cctv".
   * Nếu ĐÃ có flag "cctv_received" và CHƯA có "hotspot_cctv_plate", mà Lai Bâng đọc đúng biển số "72C-419.83" (hoặc "419.83" / "72C41983") -> Chú ghi nhận khẩn cấp và đặt triggeredAction = "solve_cctv_plate".
 - exposureDelta luôn là 0 (Đại Úy Bốp Bốp là công an điều tra đáng tin).`;

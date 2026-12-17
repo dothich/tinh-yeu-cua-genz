@@ -216,6 +216,7 @@ export interface VoiceMemoItem {
   recordedAt: string;
   durationSec: number;
   locationNote: string;
+  audioSrc?: string;
   segments: VoiceMemoSegment[];
   clueId: string;
   setFlagOnAnalyze?: string;
@@ -294,6 +295,7 @@ export interface IncomingCallScript {
   callerName: string;
   callerNumber: string;
   subtitle: string;
+  audioSrc?: string;
   lines: Array<{
     id: string;
     speaker: string;

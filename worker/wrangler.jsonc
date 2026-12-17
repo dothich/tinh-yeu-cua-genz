@@ -1,0 +1,25 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "tinh-yeu-cua-genz-ai",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-17",
+  "compatibility_flags": ["nodejs_compat"],
+  "placement": {
+    "region": "gcp:asia-southeast1"
+  },
+  "observability": {
+    "enabled": true,
+    "logs": {
+      "enabled": true,
+      "head_sampling_rate": 1
+    },
+    "traces": {
+      "enabled": true,
+      "head_sampling_rate": 0.1
+    }
+  },
+  "vars": {
+    "ALLOWED_ORIGINS": "https://dothich.github.io,http://127.0.0.1:5179,http://localhost:5179,http://127.0.0.1:5173,http://localhost:5173",
+    "DEFAULT_MODEL": "gemini-3.5-flash-lite"
+  }
+}

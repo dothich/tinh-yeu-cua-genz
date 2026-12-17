@@ -8,12 +8,14 @@ import {
   Music,
   Network,
   RotateCcw,
+  Sparkles,
   Type,
   Upload,
   Volume2,
   VolumeX,
   X,
 } from 'lucide-react';
+import { AiSettingsModal } from './components/AiSettingsModal';
 import { BadEndingModal } from './components/BadEndingModal';
 import { CinematicInterlude } from './components/CinematicInterlude';
 import { FlashlightScene } from './components/FlashlightScene';
@@ -46,6 +48,9 @@ const GameWorkspace: React.FC = () => {
     exportSaveJson,
     importSaveJson,
     isGlitching,
+    aiSettings,
+    aiSettingsOpen,
+    setAiSettingsOpen,
   } = useGame();
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -171,6 +176,25 @@ const GameWorkspace: React.FC = () => {
               <span>LỘ DIỆN: {state.exposure}%</span>
             </div>
           )}
+
+          <button
+            type="button"
+            onClick={() => setAiSettingsOpen(true)}
+            className={`px-2.5 py-1.5 rounded-xl border text-xs font-bold flex items-center gap-1.5 transition ${
+              aiSettings.enabled
+                ? 'bg-emerald-950/60 border-emerald-500/50 text-emerald-200 hover:border-emerald-400'
+                : 'bg-[#131d33] border-slate-700 text-slate-400 hover:text-white'
+            }`}
+            title="Cài đặt Gemini AI (Chat tự do với nhân vật)"
+          >
+            <Sparkles className="w-3.5 h-3.5 text-[#e5be78]" />
+            <span className="hidden sm:inline">Gemini AI</span>
+            <span
+              className={`w-1.5 h-1.5 rounded-full ${
+                aiSettings.enabled ? 'bg-emerald-400' : 'bg-slate-600'
+              }`}
+            />
+          </button>
 
           <button
             type="button"
@@ -396,10 +420,11 @@ const GameWorkspace: React.FC = () => {
         ))}
       </div>
 
-      {/* Cảnh điện ảnh, Sự kiện Tâm Lý, Phòng CLB Đèn Pin & Màn hình Bad Ending */}
+      {/* Cảnh điện ảnh, Sự kiện Tâm Lý, Phòng CLB Đèn Pin, Cài đặt AI & Màn hình Bad Ending */}
       <CinematicInterlude />
       <PsychologicalScareOverlay />
       <FlashlightScene />
+      <AiSettingsModal open={aiSettingsOpen} onClose={() => setAiSettingsOpen(false)} />
       <BadEndingModal />
 
       {/* Modal kết thúc Tập 1 */}

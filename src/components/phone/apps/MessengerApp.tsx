@@ -1,13 +1,17 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft,
+  ChevronDown,
+  ChevronUp,
   Clock,
   FastForward,
   Flashlight,
   Send,
   ShieldAlert,
+  Sparkles,
 } from 'lucide-react';
 import { CHARACTERS } from '../../../data/characters';
+import { isThreadAiSupported } from '../../../services/aiClient';
 import { useGame } from '../../../store/useGameStore';
 import { ChatMessageItem, PhoneOwner } from '../../../types/game';
 import { soundEngine } from '../../../utils/soundEngine';
@@ -21,6 +25,10 @@ export const MessengerApp: React.FC<{ phone: PhoneOwner }> = ({ phone }) => {
     selectChatChoice,
     triggerChatTimeout,
     submitChatChallenge,
+    sendFreeformChatMessage,
+    aiSettings,
+    aiBusyThreadId,
+    setAiSettingsOpen,
     activeCutscene,
     flashlightOpen,
     openFlashlightScene,
@@ -38,6 +46,9 @@ export const MessengerApp: React.FC<{ phone: PhoneOwner }> = ({ phone }) => {
 
   const endRef = useRef<HTMLDivElement | null>(null);
   const [challengeInput, setChallengeInput] = useState('');
+  const [freeformInput, setFreeformInput] = useState('');
+  const [aiError, setAiError] = useState<string | null>(null);
+  const [showQuickReplies, setShowQuickReplies] = useState(true);
   const [timeLeft, setTimeLeft] = useState<number | null>(null);
 
   const messages: ChatMessageItem[] = selectedThread
@@ -107,14 +118,24 @@ export const MessengerApp: React.FC<{ phone: PhoneOwner }> = ({ phone }) => {
       : [];
 
   const activeChallenge = !isTypingNext ? currentNode?.inputChallenge : undefined;
+  const isAiTyping = Boolean(selectedThread && aiBusyThreadId === selectedThread.id);
+  const canUseFreeformAi = Boolean(
+    phone === 'minh' &&
+      selectedThread &&
+      !selectedThread.staticMessages &&
+      aiSettings.enabled &&
+      isThreadAiSupported(selectedThread.id) &&
+      !state.badEndingReason
+  );
 
   // Đồng hồ đếm ngược sinh tử cho các tình huống áp lực cao (timeLimitSec)
-  // Tạm dừng khi đang chiếu Cutscene, Đèn Pin, Bad Ending hoặc đang ở điện thoại khác
+  // Tạm dừng khi đang chiếu Cutscene, Đèn Pin, Bad Ending, đang đợi AI trả lời hoặc ở điện thoại khác
   const isTimerPaused = Boolean(
     !state.started ||
       activeCutscene ||
       flashlightOpen ||
       state.badEndingReason ||
+      isAiTyping ||
       state.activePhone !== phone
   );
 
@@ -154,7 +175,27 @@ export const MessengerApp: React.FC<{ phone: PhoneOwner }> = ({ phone }) => {
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [displayedMessages.length, isTypingNext, selectedThread?.id]);
+  }, [displayedMessages.length, isTypingNext, isAiTyping, selectedThread?.id]);
+
+  useEffect(() => {
+    setAiError(null);
+  }, [selectedThread?.id]);
+
+  const handleFreeformSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedThread || !freeformInput.trim() || isAiTyping) return;
+    const text = freeformInput.trim();
+    setFreeformInput('');
+    setAiError(null);
+    setVisibleCountByThread((prev) => ({
+      ...prev,
+      [selectedThread.id]: messages.length + 10,
+    }));
+    const res = await sendFreeformChatMessage(selectedThread.id, text);
+    if (!res.ok && res.error) {
+      setAiError(res.error);
+    }
+  };
 
   const handleSelectChoice = (
     threadId: string,
@@ -304,7 +345,7 @@ export const MessengerApp: React.FC<{ phone: PhoneOwner }> = ({ phone }) => {
         <div className="min-w-0 flex-1">
           <div className="text-sm font-bold text-white truncate">{selectedThread.title}</div>
           <div className="text-xs text-slate-400 truncate flex items-center gap-1">
-            {isTypingNext ? (
+            {isTypingNext || isAiTyping ? (
               <span className="text-emerald-400 font-semibold animate-pulse">
                 đang nhập tin nhắn...
               </span>
@@ -424,7 +465,7 @@ export const MessengerApp: React.FC<{ phone: PhoneOwner }> = ({ phone }) => {
           );
         })}
 
-        {isTypingNext && (
+        {(isTypingNext || isAiTyping) && (
           <div className="flex items-end gap-2">
             {headerChar.avatarImage && (
               <img
@@ -486,7 +527,7 @@ export const MessengerApp: React.FC<{ phone: PhoneOwner }> = ({ phone }) => {
 
       {/* Lựa chọn hội thoại + Thanh Đếm Ngược Sinh Tử nếu có */}
       {!activeChallenge && availableChoices.length > 0 && (
-        <div className="p-3 border-t border-slate-800 bg-[#131d33] space-y-2 shrink-0">
+        <div className="px-3 py-2.5 border-t border-slate-800 bg-[#131d33] space-y-2 shrink-0">
           {timeLeft !== null && currentNode?.timeLimitSec ? (
             <div className="space-y-1.5 mb-1">
               <div className="flex items-center justify-between text-xs font-mono-tech font-extrabold">
@@ -507,25 +548,91 @@ export const MessengerApp: React.FC<{ phone: PhoneOwner }> = ({ phone }) => {
               </div>
             </div>
           ) : (
-            <div className="text-xs font-mono-tech uppercase tracking-wider text-slate-400 font-bold px-1">
-              Phản hồi của Lai Bâng:
+            <div className="flex items-center justify-between px-1">
+              <span className="text-[11px] font-mono-tech uppercase tracking-wider text-slate-400 font-bold">
+                {canUseFreeformAi ? `Lựa chọn nhanh (${availableChoices.length}):` : 'Phản hồi của Lai Bâng:'}
+              </span>
+              {canUseFreeformAi && (
+                <button
+                  type="button"
+                  onClick={() => setShowQuickReplies((v) => !v)}
+                  className="text-[11px] text-slate-400 hover:text-[#e5be78] flex items-center gap-0.5 font-semibold"
+                >
+                  {showQuickReplies ? (
+                    <>
+                      Thu gọn <ChevronDown className="w-3.5 h-3.5" />
+                    </>
+                  ) : (
+                    <>
+                      Mở ({availableChoices.length}) <ChevronUp className="w-3.5 h-3.5" />
+                    </>
+                  )}
+                </button>
+              )}
             </div>
           )}
-          {availableChoices.map((ch) => (
-            <button
-              key={ch.id}
-              type="button"
-              onClick={() => handleSelectChoice(selectedThread.id, ch)}
-              className={`w-full text-left px-3.5 py-2.5 rounded-xl text-sm leading-snug transition border active:scale-[0.99] ${
-                ch.tone === 'deduction'
-                  ? 'bg-[#1a2642] hover:bg-[#223154] border-slate-600 text-slate-100'
-                  : 'bg-[#1a2642] hover:bg-[#223154] border-slate-700 text-slate-100'
-              }`}
-            >
-              {ch.label}
-            </button>
-          ))}
+
+          {(showQuickReplies || timeLeft !== null || !canUseFreeformAi) &&
+            availableChoices.map((ch) => (
+              <button
+                key={ch.id}
+                type="button"
+                onClick={() => handleSelectChoice(selectedThread.id, ch)}
+                className="w-full text-left px-3.5 py-2 rounded-xl text-[13px] leading-snug transition border active:scale-[0.99] bg-[#1a2642] hover:bg-[#223154] border-slate-700 text-slate-100"
+              >
+                {ch.label}
+              </button>
+            ))}
         </div>
+      )}
+
+      {/* Thanh nhắn tin TỰ DO với Gemini AI (Chế độ Lai — gõ bất cứ câu hỏi / chất vấn nào) */}
+      {canUseFreeformAi && !activeChallenge && (
+        <form
+          onSubmit={handleFreeformSubmit}
+          className="px-3 py-2.5 border-t border-slate-800/90 bg-[#0d1527] space-y-1.5 shrink-0"
+        >
+          {aiError && (
+            <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-amber-950/70 border border-amber-500/40 text-[11px] text-amber-200">
+              <span className="truncate">{aiError}</span>
+              <button
+                type="button"
+                onClick={() => setAiSettingsOpen(true)}
+                className="shrink-0 underline font-bold text-[#f3cc86]"
+              >
+                Cài đặt AI
+              </button>
+            </div>
+          )}
+          <div className="flex items-center gap-2">
+            <div className="relative flex-1">
+              <input
+                type="text"
+                value={freeformInput}
+                onChange={(e) => setFreeformInput(e.target.value)}
+                disabled={isAiTyping}
+                maxLength={500}
+                placeholder={`Nhắn tự do cho ${
+                  selectedThread.isGroup ? 'Nhóm Khối 12' : headerChar.shortName
+                }...`}
+                className="w-full pl-3.5 pr-9 py-2.5 rounded-2xl bg-[#131d33] border border-slate-700 focus:border-[#e5be78] focus:outline-none text-sm text-white placeholder:text-slate-500 disabled:opacity-60"
+              />
+              <Sparkles
+                className={`w-3.5 h-3.5 absolute right-3 top-1/2 -translate-y-1/2 ${
+                  isAiTyping ? 'text-emerald-400 animate-spin' : 'text-[#e5be78]/70'
+                }`}
+              />
+            </div>
+            <button
+              type="submit"
+              disabled={isAiTyping || !freeformInput.trim()}
+              className="p-2.5 rounded-2xl bg-sky-600 hover:bg-sky-500 disabled:bg-slate-800 disabled:text-slate-500 text-white transition shrink-0"
+              title="Gửi tin nhắn tự do tới Gemini AI"
+            >
+              <Send className="w-4 h-4" />
+            </button>
+          </div>
+        </form>
       )}
 
       {phone === 'phuonganh' && (

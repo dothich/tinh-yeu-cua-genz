@@ -1,6 +1,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import {
+  ALLOWED_THREAD_IDS,
+  buildCharacterSystemInstruction,
+  sanitizeAiResponse,
+} from '../shared/aiChatEngine.mjs';
 import { CHARACTERS } from '../src/data/characters';
 import { EPISODE_1 } from '../src/data/episodes';
 import {
@@ -272,5 +277,30 @@ describe('Tính toàn vẹn dữ liệu & Kịch bản Hardcore v3.0 — Tình y
     expect(EPISODE_1.deductions).toHaveLength(4);
     expect(EPISODE_1.webArticles.length).toBeGreaterThanOrEqual(5);
     expect(EPISODE_1.dialableNumbers.length).toBeGreaterThanOrEqual(4);
+  });
+
+  it('kiểm tra AI Persona Engine & Sanitizer cho toàn bộ 8 luồng chat Gemini AI', () => {
+    expect(ALLOWED_THREAD_IDS.size).toBe(8);
+    for (const threadId of ALLOWED_THREAD_IDS) {
+      const prompt = buildCharacterSystemInstruction(threadId, { flags: [], pinnedClueIds: [], exposure: 0 });
+      expect(prompt.length).toBeGreaterThan(200);
+    }
+
+    const sanitized = sanitizeAiResponse(
+      JSON.stringify({
+        replies: [{ senderId: 'hacker_invalid', text: 'Xin chào' }],
+        exposureDelta: 999,
+        trustDelta: -99,
+        suspicionDelta: 50,
+        triggeredAction: 'invalid_action',
+        systemWarning: 'Cảnh báo test',
+      }),
+      'minh_huy'
+    );
+    expect(sanitized.replies[0].senderId).toBe('huy');
+    expect(sanitized.exposureDelta).toBe(100);
+    expect(sanitized.trustDelta).toBe(-15);
+    expect(sanitized.suspicionDelta).toBe(15);
+    expect(sanitized.triggeredAction).toBe('none');
   });
 });

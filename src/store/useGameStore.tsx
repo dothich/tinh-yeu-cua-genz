@@ -2,6 +2,12 @@ import React, { createContext, useCallback, useContext, useEffect, useState } fr
 import { CHARACTERS } from '../data/characters';
 import { EPISODE_1 } from '../data/episodes';
 import {
+  AiSettings,
+  loadAiSettings,
+  saveAiSettings,
+  sendFreeformAiChat,
+} from '../services/aiClient';
+import {
   BoardTabId,
   CharacterId,
   ChatChoice,
@@ -276,6 +282,15 @@ interface GameContextValue {
   selectChatChoice: (threadId: string, choice: ChatChoice) => void;
   triggerChatTimeout: (threadId: string, timeoutNodeId: string) => void;
   submitChatChallenge: (threadId: string, rawInput: string) => boolean;
+  sendFreeformChatMessage: (
+    threadId: string,
+    userText: string
+  ) => Promise<{ ok: boolean; error?: string }>;
+  aiSettings: AiSettings;
+  updateAiSettings: (patch: Partial<AiSettings>) => void;
+  aiBusyThreadId: string | null;
+  aiSettingsOpen: boolean;
+  setAiSettingsOpen: (open: boolean) => void;
   markScareTriggered: (scareId: string) => void;
   recoverFromBadEnding: () => void;
   activeCutscene: CutsceneScript | null;
@@ -349,10 +364,21 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [isGlitching, setIsGlitching] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [flashlightOpen, setFlashlightOpen] = useState(false);
+  const [aiSettings, setAiSettings] = useState<AiSettings>(() => loadAiSettings());
+  const [aiBusyThreadId, setAiBusyThreadId] = useState<string | null>(null);
+  const [aiSettingsOpen, setAiSettingsOpen] = useState(false);
   const [activeThreadId, setActiveThreadIdState] = useState<Record<PhoneOwner, string | null>>({
     minh: 'minh_unknown443',
     phuonganh: null,
   });
+
+  const updateAiSettings = useCallback((patch: Partial<AiSettings>) => {
+    setAiSettings((prev) => {
+      const next = { ...prev, ...patch };
+      saveAiSettings(next);
+      return next;
+    });
+  }, []);
 
   // Đồng bộ lưu tự động vào localStorage
   useEffect(() => {
@@ -618,6 +644,227 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return true;
     },
     [episode, pushToasts, state.threadStates, triggerGlitchEffect]
+  );
+
+  const sendFreeformChatMessage = useCallback(
+    async (threadId: string, rawUserText: string): Promise<{ ok: boolean; error?: string }> => {
+      const cleanText = rawUserText.trim();
+      if (!cleanText || aiBusyThreadId) return { ok: false };
+
+      const threadDef = episode.threads.find((t) => t.id === threadId);
+      const currentTs = state.threadStates[threadId];
+      if (!threadDef || !currentTs) return { ok: false, error: 'Cuộc trò chuyện chưa sẵn sàng.' };
+
+      const nowTime = new Date().toLocaleTimeString('vi-VN', {
+        hour: '2-digit',
+        minute: '2-digit',
+      });
+      const playerMsg = {
+        id: `ai_user_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+        senderId: 'minh' as const,
+        text: cleanText,
+        timestamp: nowTime,
+      };
+
+      const historySnapshot = [...currentTs.history, playerMsg].map((m) => ({
+        senderId: m.senderId,
+        text: m.text,
+      }));
+      const gameStateSnapshot = {
+        flags: state.flags,
+        pinnedClueIds: state.pinnedClueIds,
+        exposure: state.exposure,
+        trust: state.trust,
+      };
+
+      soundEngine.playMessageOut();
+      setAiBusyThreadId(threadId);
+      setState((prev) => {
+        const ts = prev.threadStates[threadId];
+        if (!ts) return prev;
+        return {
+          ...prev,
+          threadStates: {
+            ...prev.threadStates,
+            [threadId]: {
+              ...ts,
+              history: [...ts.history, playerMsg],
+              unreadCount: 0,
+            },
+          },
+        };
+      });
+
+      const res = await sendFreeformAiChat({
+        settings: aiSettings,
+        threadId,
+        userMessage: cleanText,
+        history: historySnapshot,
+        gameState: gameStateSnapshot,
+      });
+
+      setAiBusyThreadId(null);
+
+      if (!res.ok || !res.data) {
+        soundEngine.playErrorBuzz();
+        return { ok: false, error: res.error || 'Không thể kết nối Gemini AI.' };
+      }
+
+      const aiData = res.data;
+      const pendingToasts: NotificationToast[] = [];
+      const glitchRef = { triggered: false };
+      const replyTime = new Date().toLocaleTimeString('vi-VN', {
+        hour: '2-digit',
+        minute: '2-digit',
+      });
+
+      setState((prev) => {
+        const ts = prev.threadStates[threadId];
+        if (!ts) return prev;
+
+        const aiMessages = aiData.replies.map((r, idx) => ({
+          id: `ai_rep_${Date.now()}_${idx}_${Math.random().toString(36).slice(2, 5)}`,
+          senderId: r.senderId as CharacterId,
+          text: r.text,
+          timestamp: replyTime,
+        }));
+
+        if (aiData.systemWarning) {
+          aiMessages.push({
+            id: `ai_warn_${Date.now()}`,
+            senderId: 'system' as CharacterId,
+            text: `CẢNH BÁO: ${aiData.systemWarning}`,
+            timestamp: replyTime,
+          });
+          glitchRef.triggered = true;
+        }
+
+        const primaryChar = threadDef.avatarId;
+        const nextTrust =
+          aiData.trustDelta !== 0
+            ? applyStatDeltas(prev.trust, { [primaryChar]: aiData.trustDelta })
+            : prev.trust;
+        const nextSuspicion =
+          aiData.suspicionDelta !== 0
+            ? applyStatDeltas(prev.suspicion, { [primaryChar]: aiData.suspicionDelta })
+            : prev.suspicion;
+        const nextExposure = clampStat((prev.exposure ?? 0) + aiData.exposureDelta);
+        const hitExposureLimit =
+          nextExposure >= 100 && aiData.triggeredAction !== 'trigger_huy_wipe_trap';
+
+        let next: GameSaveState = {
+          ...prev,
+          trust: nextTrust,
+          suspicion: nextSuspicion,
+          exposure: nextExposure,
+          badEndingReason: hitExposureLimit
+            ? 'MỨC LỘ DIỆN ĐẠT 100%! Bạn đã nói hớ quá nhiều thông tin nhạy cảm cho tai mắt của đường dây Đông Xuyên. Chiếc điện thoại của Six đột ngột bị xóa sạch dữ liệu từ xa và đèn pha một chiếc bán tải đen rọi thẳng vào hẻm nhà bạn...'
+            : prev.badEndingReason,
+          threadStates: {
+            ...prev.threadStates,
+            [threadId]: {
+              ...ts,
+              history: [...ts.history, ...aiMessages],
+              unreadCount: 0,
+            },
+          },
+        };
+
+        // Áp dụng các hành động cốt truyện có kiểm chứng điều kiện chặt (Guard)
+        const flagSet = new Set(next.flags);
+        switch (aiData.triggeredAction) {
+          case 'trigger_huy_wipe_trap':
+            if (threadId === 'minh_huy' && !flagSet.has('huy_confessed')) {
+              next = { ...next, exposure: 100 };
+              next = applyChatNode(next, episode, 'minh_huy', 'huy_bad_ending_wipe', pendingToasts, glitchRef);
+            }
+            break;
+          case 'huy_send_alibi':
+            if (threadId === 'minh_huy' && !flagSet.has('huy_sent_alibi')) {
+              next = applyChatNode(next, episode, 'minh_huy', 'huy_send_alibi', pendingToasts, glitchRef);
+            }
+            break;
+          case 'solve_nhan_confession':
+            if (threadId === 'minh_nhan' && !flagSet.has('deduction_confession_solved')) {
+              next = {
+                ...next,
+                flags: addUnique(next.flags, ['deduction_confession_solved']),
+                pinnedClueIds: addUnique(next.pinnedClueIds, ['clue_confession_4439', 'clue_nhan_typing']),
+              };
+              next = applyChatNode(next, episode, 'minh_nhan', 'nhan_round2_deny', pendingToasts, glitchRef);
+            }
+            break;
+          case 'solve_huy_clock':
+            if (
+              threadId === 'minh_huy' &&
+              flagSet.has('huy_sent_alibi') &&
+              !flagSet.has('huy_lied_about_printer')
+            ) {
+              next = {
+                ...next,
+                flags: addUnique(next.flags, ['hotspot_huy_clock']),
+                pinnedClueIds: addUnique(next.pinnedClueIds, ['clue_huy_clock']),
+              };
+              next = applyChatNode(next, episode, 'minh_huy', 'huy_excuse_printer', pendingToasts, glitchRef);
+            }
+            break;
+          case 'unlock_cctv':
+            if (
+              threadId === 'minh_bopbop' &&
+              flagSet.has('nhan_confessed') &&
+              !flagSet.has('cctv_received')
+            ) {
+              next = applyChatNode(next, episode, 'minh_bopbop', 'bb_send_cctv', pendingToasts, glitchRef);
+            }
+            break;
+          case 'solve_cctv_plate':
+            if (
+              threadId === 'minh_bopbop' &&
+              flagSet.has('cctv_received') &&
+              !flagSet.has('hotspot_cctv_plate')
+            ) {
+              next = {
+                ...next,
+                flags: addUnique(next.flags, ['hotspot_cctv_plate']),
+                pinnedClueIds: addUnique(next.pinnedClueIds, ['clue_cctv_plate']),
+              };
+              next = applyChatNode(next, episode, 'minh_bopbop', 'bb_plate_confirmed', pendingToasts, glitchRef);
+            }
+            break;
+          default:
+            break;
+        }
+
+        next = syncThreadsWithFlags(next, episode, pendingToasts, glitchRef);
+        if (next.badEndingReason) {
+          soundEngine.playCaughtStinger();
+        }
+        return { ...next, lastSavedAt: Date.now() };
+      });
+
+      window.setTimeout(() => {
+        if (glitchRef.triggered) {
+          triggerGlitchEffect();
+        } else {
+          soundEngine.playMessageIn();
+        }
+        if (pendingToasts.length > 0) pushToasts(pendingToasts);
+      }, 80);
+
+      return { ok: true };
+    },
+    [
+      aiBusyThreadId,
+      aiSettings,
+      episode,
+      pushToasts,
+      state.exposure,
+      state.flags,
+      state.pinnedClueIds,
+      state.threadStates,
+      state.trust,
+      triggerGlitchEffect,
+    ]
   );
 
   const activeCutscene: CutsceneScript | null = state.started
@@ -1038,6 +1285,12 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         selectChatChoice,
         triggerChatTimeout,
         submitChatChallenge,
+        sendFreeformChatMessage,
+        aiSettings,
+        updateAiSettings,
+        aiBusyThreadId,
+        aiSettingsOpen,
+        setAiSettingsOpen,
         markScareTriggered,
         recoverFromBadEnding,
         activeCutscene,

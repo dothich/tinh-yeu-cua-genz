@@ -167,27 +167,41 @@ describe('Tính toàn vẹn dữ liệu & Kịch bản Hardcore v3.0 — Tình y
     }
   });
 
-  it('mở phi tuyến tính 7 liên hệ chính ngay từ đầu (không khóa tuyến tính từng người)', () => {
-    const s = createInitialGameState(EPISODE_1);
+  it('mở từng nhân vật theo đúng tiến trình khai thác (mở đầu chỉ 3 luồng tương tác + lịch sử Six)', () => {
+    let s = createInitialGameState(EPISODE_1);
     expect(s.flags).toContain('game_started_intro');
-    const openAtStart = [
-      'minh_unknown443',
-      'minh_group_12',
-      'minh_trung',
-      'minh_nhan',
-      'minh_huy',
-      'minh_bopbop',
-      'minh_phuongem',
-    ];
-    for (const id of openAtStart) {
-      expect(s.threadStates[id], `Thread ${id} phải mở tự do từ đầu`).toBeDefined();
-    }
+    // Mở đầu chỉ có #443, Nhóm Khối 12, Hà Văn Trung (và lịch sử tĩnh với Six)
+    expect(s.threadStates['minh_unknown443']).toBeDefined();
+    expect(s.threadStates['minh_group_12']).toBeDefined();
+    expect(s.threadStates['minh_trung']).toBeDefined();
+    expect(s.threadStates['minh_nhan']).toBeUndefined();
+    expect(s.threadStates['minh_phuongem']).toBeUndefined();
+    expect(s.threadStates['minh_huy']).toBeUndefined();
+    expect(s.threadStates['minh_bopbop']).toBeUndefined();
     expect(s.threadStates['minh_cuong']).toBeUndefined();
+
+    // Lớp 2: Mở khóa máy Six -> mở Hương Nhàn & Giáp Phương Em
+    s = addFlags(s, ['phone_unlocked']);
+    expect(s.threadStates['minh_nhan']).toBeDefined();
+    expect(s.threadStates['minh_phuongem']).toBeDefined();
+    expect(s.threadStates['minh_huy']).toBeUndefined();
+    expect(s.threadStates['minh_bopbop']).toBeUndefined();
+
+    // Lớp 3: Khai thác xong Hương Nhàn -> mở Đặng Gia Huy & Đại Úy Bốp Bốp
+    s = addFlags(s, ['nhan_confessed']);
+    expect(s.threadStates['minh_huy']).toBeDefined();
+    expect(s.threadStates['minh_bopbop']).toBeDefined();
+    expect(s.threadStates['minh_cuong']).toBeUndefined();
+
+    // Lớp 4: Đánh sập Đặng Gia Huy -> mở Vũ Mạnh Cường
+    s = addFlags(s, ['huy_confessed']);
+    expect(s.threadStates['minh_cuong']).toBeDefined();
   });
 
   it('cơ chế Hậu quả thật: sập bẫy Đặng Gia Huy kích hoạt Bad Ending & hết giờ đếm ngược tăng Lộ Diện', () => {
-    // 1. Sập bẫy khai thật đang giữ máy Six với Đặng Gia Huy
+    // 1. Sập bẫy khai thật đang giữ máy Six với Đặng Gia Huy (sau khi mở lớp 3)
     let trapped = createInitialGameState(EPISODE_1);
+    trapped = addFlags(trapped, ['phone_unlocked', 'nhan_confessed']);
     trapped = pickChoice(trapped, 'minh_huy', 'hy_trap_confess_phone');
     expect(trapped.exposure).toBe(100);
     expect(trapped.badEndingReason).toContain('ĐẶNG GIA HUY');

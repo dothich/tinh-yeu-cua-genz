@@ -322,7 +322,7 @@ export const EP1_THREADS: ChatThreadDefinition[] = [
   },
 
   // =========================================================================
-  // 4. NGUYỄN LÊ HƯƠNG NHÀN (MỞ SẴN! HỎI KHI CHƯA CÓ BẰNG CHỨNG SẼ BỊ ĐUỔI!)
+  // 4. NGUYỄN LÊ HƯƠNG NHÀN (MỞ SAU KHI MỞ KHÓA MÁY SIX — KHAI THÁC TỪNG NGƯỜI)
   // =========================================================================
   {
     id: 'minh_nhan',
@@ -331,6 +331,7 @@ export const EP1_THREADS: ChatThreadDefinition[] = [
     subtitle: '12A3 • Bạn thân Six',
     participantIds: ['minh', 'nhan'],
     avatarId: 'nhan',
+    unlockFlag: 'phone_unlocked',
     initialNodeId: 'nhan_start',
     nodes: {
       nhan_start: {
@@ -488,7 +489,7 @@ export const EP1_THREADS: ChatThreadDefinition[] = [
   },
 
   // =========================================================================
-  // 5. ĐẶNG GIA HUY (MỞ SẴN! CÓ CÁI BẪY TÂM LÝ -> KHAI THẬT LÀ BAD ENDING!)
+  // 5. ĐẶNG GIA HUY (XUẤT HIỆN SAU KHI HƯƠNG NHÀN KHAI VỀ ÁO KHOÁC CLB — GÀI BẪY!)
   // =========================================================================
   {
     id: 'minh_huy',
@@ -497,6 +498,7 @@ export const EP1_THREADS: ChatThreadDefinition[] = [
     subtitle: 'Hội trưởng CLB Truyền thông • 12A2',
     participantIds: ['minh', 'huy'],
     avatarId: 'huy',
+    unlockFlag: 'nhan_confessed',
     initialNodeId: 'huy_start',
     nodes: {
       huy_start: {
@@ -641,7 +643,7 @@ export const EP1_THREADS: ChatThreadDefinition[] = [
   },
 
   // =========================================================================
-  // 6. ĐẠI ÚY BỐP BỐP (MỞ SẴN — KHÔNG CÓ BẰNG CHỨNG SẼ BỊ ĐUỔI KHÉO!)
+  // 6. ĐẠI ÚY BỐP BỐP (MỞ KHI ĐÃ CÓ NHÂN CHỨNG HẺM 443 LÚC 19:50)
   // =========================================================================
   {
     id: 'minh_bopbop',
@@ -650,12 +652,13 @@ export const EP1_THREADS: ChatThreadDefinition[] = [
     subtitle: 'Điều tra hình sự • P. Rạch Dừa',
     participantIds: ['minh', 'bopbop'],
     avatarId: 'bopbop',
+    unlockFlag: 'nhan_confessed',
     initialNodeId: 'bb_start',
     nodes: {
       bb_start: {
         id: 'bb_start',
         messages: [
-          { id: 'bb_m1', senderId: 'bopbop', text: 'Lai Bâng đúng không? Chú là Đại Úy Bốp Bốp phụ trách khu Rạch Dừa. Cậu cần báo tin gì về vụ em Six?', timestamp: '20:25' },
+          { id: 'bb_m1', senderId: 'bopbop', text: 'Lai Bâng đúng không? Chú là Đại Úy Bốp Bốp phụ trách khu Rạch Dừa. Cậu vừa liên hệ báo có manh mối mới về tối 12/12 của em Six à?', timestamp: '20:45' },
         ],
         choices: [
           {
@@ -771,7 +774,7 @@ export const EP1_THREADS: ChatThreadDefinition[] = [
   },
 
   // =========================================================================
-  // 7. GIÁP PHƯƠNG EM (MỞ SẴN — CẢM XÚC CHÂN THẬT)
+  // 7. GIÁP PHƯƠNG EM (MỞ SAU KHI MỞ KHÓA MÁY SIX — CẢM XÚC CHÂN THẬT)
   // =========================================================================
   {
     id: 'minh_phuongem',
@@ -780,6 +783,7 @@ export const EP1_THREADS: ChatThreadDefinition[] = [
     subtitle: 'Lớp 10 • Em gái Six',
     participantIds: ['minh', 'phuongem'],
     avatarId: 'phuongem',
+    unlockFlag: 'phone_unlocked',
     initialNodeId: 'pe_start',
     nodes: {
       pe_start: {

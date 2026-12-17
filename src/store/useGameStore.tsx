@@ -25,7 +25,7 @@ import {
 import { getNextThreadTimestamp } from '../utils/gameClock';
 import { soundEngine } from '../utils/soundEngine';
 
-const SAVE_STORAGE_KEY = 'tinh_yeu_cua_genz_save_v6';
+const SAVE_STORAGE_KEY = 'tinh_yeu_cua_genz_save_v7';
 
 function clampStat(v: number): number {
   return Math.max(0, Math.min(100, v));
@@ -171,9 +171,20 @@ export function syncThreadsWithFlags(
       const isUnlocked = !thread.unlockFlag || flagSet.has(thread.unlockFlag);
       const existing = next.threadStates[thread.id];
 
-      // 1. Thread vừa mới mở khóa lần đầu -> khởi chạy initialNodeId
+      // 1. Thread vừa mới mở khóa lần đầu -> khởi chạy initialNodeId + báo tin nhắn đến tự nhiên
       if (isUnlocked && !existing) {
         next = applyChatNode(next, episode, thread.id, thread.initialNodeId, toasts, glitchRef);
+        if (thread.unlockFlag && next.started) {
+          const firstMsg = thread.nodes[thread.initialNodeId]?.messages?.[0]?.text ?? 'Bạn có tin nhắn mới.';
+          toasts.push({
+            id: `unlock_${thread.id}_${Date.now()}`,
+            phone: thread.phone,
+            app: 'messenger',
+            title: `Tin nhắn mới từ ${thread.title}`,
+            body: firstMsg.length > 90 ? `${firstMsg.slice(0, 87)}...` : firstMsg,
+            createdAt: Date.now(),
+          });
+        }
         changed = true;
         continue;
       }

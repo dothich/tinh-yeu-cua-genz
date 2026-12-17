@@ -11,10 +11,13 @@ export const IncomingCallOverlay: React.FC = () => {
   const { episode, state, completeIncomingCall } = useGame();
   const [phase, setPhase] = useState<'ringing' | 'answered' | 'closing'>('ringing');
   const [shownLines, setShownLines] = useState(0);
+  const [audioSynced, setAudioSynced] = useState(false);
+  const [choicesReady, setChoicesReady] = useState(false);
   const [replyLine, setReplyLine] = useState<string | null>(null);
   const [callSec, setCallSec] = useState(0);
   const [snoozedCallId, setSnoozedCallId] = useState<string | null>(null);
   const callAudioRef = useRef<HTMLAudioElement | null>(null);
+  const playedLineSfxRef = useRef<Set<string>>(new Set());
 
   const flagSet = new Set(state.flags);
   const pendingCall: IncomingCallScript | undefined = episode.incomingCalls.find(
@@ -41,37 +44,72 @@ export const IncomingCallOverlay: React.FC = () => {
     return () => window.clearInterval(t);
   }, [pendingCall, phase]);
 
-  // Hiện lần lượt từng dòng thoại khẩn cấp
+  // Fallback hiện từng dòng thoại nếu audio thật không phát được
   useEffect(() => {
-    if (!pendingCall || phase !== 'answered') return;
-    if (shownLines >= pendingCall.lines.length) return;
+    if (!pendingCall || phase !== 'answered' || audioSynced) return;
+    if (shownLines >= pendingCall.lines.length) {
+      setChoicesReady(true);
+      return;
+    }
     const line = pendingCall.lines[shownLines];
     const timer = window.setTimeout(() => {
-      if (line.sfx && line.sfx !== 'voice') {
+      if (line.sfx && line.sfx !== 'voice' && !playedLineSfxRef.current.has(line.id)) {
         soundEngine.playVoiceMemoCue(line.sfx);
+        playedLineSfxRef.current.add(line.id);
       }
       setShownLines((n) => n + 1);
-    }, shownLines === 0 ? 500 : 1450);
+    }, shownLines === 0 ? 500 : 2400);
     return () => window.clearTimeout(timer);
-  }, [pendingCall, phase, shownLines]);
+  }, [pendingCall, phase, shownLines, audioSynced]);
 
   if (!pendingCall) return null;
+
+  const handleAudioTimeUpdate = (e: React.SyntheticEvent<HTMLAudioElement>) => {
+    if (phase !== 'answered' || !pendingCall) return;
+    const t = e.currentTarget.currentTime;
+    let count = 0;
+    for (const line of pendingCall.lines) {
+      const targetSec = line.atSec ?? count * 4;
+      if (t >= targetSec) {
+        count++;
+        if (line.sfx && line.sfx !== 'voice' && !playedLineSfxRef.current.has(line.id)) {
+          soundEngine.playVoiceMemoCue(line.sfx);
+          playedLineSfxRef.current.add(line.id);
+        }
+      }
+    }
+    if (count > shownLines) setShownLines(count);
+    if (t >= 20.5 && !choicesReady) {
+      setChoicesReady(true);
+    }
+  };
 
   const handleAnswer = () => {
     soundEngine.playKeyTap();
     setPhase('answered');
-    setShownLines(0);
+    setShownLines(1);
+    setChoicesReady(false);
     setCallSec(0);
+    playedLineSfxRef.current.clear();
     if (callAudioRef.current && pendingCall.audioSrc) {
       callAudioRef.current.muted = !state.soundEnabled;
       callAudioRef.current.currentTime = 0;
-      void callAudioRef.current.play().catch(() => {});
+      callAudioRef.current
+        .play()
+        .then(() => {
+          setAudioSynced(true);
+        })
+        .catch(() => {
+          setAudioSynced(false);
+        });
+    } else {
+      setAudioSynced(false);
     }
   };
 
   const handlePickChoice = (choice: IncomingCallScript['choices'][number]) => {
     soundEngine.playKeyTap();
-    callAudioRef.current?.pause();
+    // Không cắt ngang audio giữa câu nếu thoại sắp xong — chỉ dừng hẳn khi bấm đóng cuộc gọi
     setReplyLine(choice.replyText);
     setPhase('closing');
     completeIncomingCall(pendingCall, choice.trustDelta, choice.suspicionDelta, false);
@@ -83,13 +121,24 @@ export const IncomingCallOverlay: React.FC = () => {
     completeIncomingCall(pendingCall, undefined, undefined, true);
     setPhase('ringing');
     setShownLines(0);
+    setAudioSynced(false);
+    setChoicesReady(false);
     setReplyLine(null);
   };
 
   return (
     <div className="absolute inset-0 z-40 bg-gradient-to-b from-[#090f1e] via-[#131c33] to-[#060913] text-slate-100 flex flex-col justify-between p-5">
       {pendingCall.audioSrc && (
-        <audio ref={callAudioRef} src={pendingCall.audioSrc} preload="auto" />
+        <audio
+          ref={callAudioRef}
+          src={pendingCall.audioSrc}
+          preload="auto"
+          onTimeUpdate={handleAudioTimeUpdate}
+          onEnded={() => {
+            setShownLines(pendingCall.lines.length);
+            setChoicesReady(true);
+          }}
+        />
       )}
       {/* Header người gọi */}
       <div className="text-center pt-4">
@@ -182,7 +231,22 @@ export const IncomingCallOverlay: React.FC = () => {
           </div>
         )}
 
-        {phase === 'answered' && shownLines >= pendingCall.lines.length && (
+        {phase === 'answered' && !choicesReady && shownLines >= pendingCall.lines.length && (
+          <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-[#131d33] border border-slate-700/80 text-xs text-slate-300">
+            <span className="animate-pulse text-[#e5be78] font-mono-tech">
+              Đang lắng nghe tín hiệu cuối từ #443...
+            </span>
+            <button
+              type="button"
+              onClick={() => setChoicesReady(true)}
+              className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-white shrink-0"
+            >
+              Trả lời ngay
+            </button>
+          </div>
+        )}
+
+        {phase === 'answered' && choicesReady && (
           <div className="space-y-2">
             {pendingCall.choices.map((ch) => (
               <button

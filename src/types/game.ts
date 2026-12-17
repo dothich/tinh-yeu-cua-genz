@@ -113,6 +113,7 @@ export interface ChatNode {
   };
   isEndingTrigger?: boolean;
   badEndingReason?: string; // Nếu có -> Kích hoạt Bad Ending ngay giữa chừng!
+  disableAiInput?: boolean; // Tạm ẩn khung chat tự do ở khoảnh khắc phán quyết sinh tử
   availability?: 'online' | 'offline' | 'blocked';
   unavailableReason?: string;
 }
@@ -285,6 +286,12 @@ export interface DialableNumber {
     text: string;
     sfx?: 'horn' | 'rain' | 'shutter' | 'metal' | 'voice';
   }>;
+  fullTranscriptFlag?: string; // Chỉ phát transcript đầy đủ khi đã đạt flag này
+  earlyTranscript?: Array<{
+    speaker: string;
+    text: string;
+    sfx?: 'horn' | 'rain' | 'shutter' | 'metal' | 'voice';
+  }>;
   clueId?: string;
   setFlagOnCall?: string;
 }
@@ -300,6 +307,7 @@ export interface IncomingCallScript {
     id: string;
     speaker: string;
     text: string;
+    atSec?: number; // Mốc giây xuất hiện khớp với file audioSrc
     sfx?: 'horn' | 'rain' | 'shutter' | 'metal' | 'voice';
   }>;
   choices: Array<{

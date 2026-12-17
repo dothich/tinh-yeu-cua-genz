@@ -117,7 +117,7 @@ Mọi thông tin xin liên hệ Công an Phường Rạch Dừa (Đội Hình s�
 ];
 
 export const EP1_CALL_LOGS: CallLogEntry[] = [
-  // Nhật ký cuộc gọi trên Máy Six (đầy manh mối ẩn!)
+  // Nhật ký cuộc gọi trên Máy Six (đầy manh mối ẩn — tự soi, không cầm tay chỉ việc!)
   {
     id: 'cl_pa_1',
     phone: 'phuonganh',
@@ -126,7 +126,6 @@ export const EP1_CALL_LOGS: CallLogEntry[] = [
     time: '12/12 — 19:38',
     duration: '01:12',
     direction: 'incoming',
-    note: 'Gọi ngay trước khi Six rời khỏi cổng trường (19:42)!',
   },
   {
     id: 'cl_pa_5',
@@ -136,7 +135,6 @@ export const EP1_CALL_LOGS: CallLogEntry[] = [
     time: '11/12 — 19:05',
     duration: '00:42',
     direction: 'outgoing',
-    note: 'Cuộc gọi đi đúng 1 ngày trước tối mất tích — nhưng hồ sơ Công an phường lại ghi chưa từng nhận trình báo trước 12/12!',
   },
   {
     id: 'cl_pa_2',
@@ -155,17 +153,16 @@ export const EP1_CALL_LOGS: CallLogEntry[] = [
     time: '06/12 — 21:58',
     duration: '02:05',
     direction: 'incoming',
-    note: '10 phút trước đợt chuyển khoản 4.000.000đ cuối cùng.',
   },
   {
     id: 'cl_pa_4',
     phone: 'phuonganh',
     displayName: 'Lai Bâng',
-    phoneNumber: '0909-181-026',
+    phoneNumber: '0908-612-794',
     time: '18/10 — 19:24',
     duration: '00:00',
     direction: 'missed',
-    note: '3 cuộc gọi nhỡ liên tiếp từ Bâng sau tin nhắn hoảng loạn tối 18/10.',
+    note: '3 cuộc gọi nhỡ liên tiếp tối 18/10.',
   },
 
   // Nhật ký cuộc gọi trên Máy Lai Bâng
@@ -182,7 +179,7 @@ export const EP1_CALL_LOGS: CallLogEntry[] = [
     id: 'cl_lb_2',
     phone: 'minh',
     displayName: 'Số máy Six (Thuê bao)',
-    phoneNumber: '0909-181-026',
+    phoneNumber: '0909-724-618',
     time: '13/12 — 08:12',
     duration: '00:00',
     direction: 'outgoing',
@@ -236,10 +233,27 @@ export const EP1_DIALABLE_NUMBERS: DialableNumber[] = [
     callerLabel: 'Vũ Mạnh Cường',
     subtitle: 'Di động • Khu vực Bình Giã – Rạch Dừa',
     setFlagOnCall: 'called_cuong_direct',
+    fullTranscriptFlag: 'cuong_threatened',
+    earlyTranscript: [
+      {
+        speaker: '[Nhấc máy đột ngột — Tiếng nhạc quán nhậu ồn ào bị vặn nhỏ]',
+        text: '“Alo? Số lạ nào gọi đêm hôm thế?”',
+        sfx: 'voice',
+      },
+      {
+        speaker: 'Giọng đàn ông khàn đục (cảnh giác)',
+        text: '“Không phải mối quen thì cúp máy đi! Đứa nào cho mày số này — đừng gọi nhầm lần nữa!”',
+        sfx: 'metal',
+      },
+      {
+        speaker: '[Cúp máy ngang]',
+        text: 'TÚT... TÚT... TÚT... (Cuộc gọi kết thúc — 00:11)',
+      },
+    ],
     transcript: [
       {
-        speaker: '[Tiếng đổ chuông kéo dài 4 hồi... Cạch!]',
-        text: '[Tiếng động cơ xe bán tải nổ ầm ì trong nền]',
+        speaker: '[Cạch! — Tiếng động cơ xe bán tải nổ ầm ì trong nền]',
+        text: '[Tiếng mưa quất lên kính lái ầm ầm]',
         sfx: 'rain',
       },
       {
@@ -259,8 +273,8 @@ export const EP1_DIALABLE_NUMBERS: DialableNumber[] = [
     ],
   },
   {
-    number: '0909181026',
-    displayNumber: '0909-181-026',
+    number: '0909724618',
+    displayNumber: '0909-724-618',
     callerLabel: 'Hộp thư thoại của Six',
     subtitle: 'Thuê bao ngoài vùng phủ sóng (SIM đã bị tháo)',
     transcript: [
@@ -328,26 +342,30 @@ export const EP1_INCOMING_CALLS: IncomingCallScript[] = [
     lines: [
       {
         id: 'ic_1',
+        atSec: 0,
         speaker: '[Tiếng mưa xối xả & còi tàu vọng xa]',
         text: '[Rè... tiếng thở dốc cực gấp gáp qua ống nghe]',
         sfx: 'rain',
       },
       {
         id: 'ic_2',
+        atSec: 3.2,
         speaker: 'KHÔNG_TÊN // #443 (giọng bị bóp méo điện tử, khẩn trương)',
         text: '“Nghe rõ không Lai Bâng?! Mày khoanh vùng ra Cụm Kho Lạnh Số 4 ven Sông Dinh rồi đúng không?!”',
         sfx: 'horn',
       },
       {
         id: 'ic_3',
+        atSec: 9.2,
         speaker: 'KHÔNG_TÊN // #443',
         text: '“Tao đang nấp ngay ngoài hàng rào tôn Kho 4 đây! Bọn chúng vừa nhận điện báo động vì có ai đó tra cứu biển số và dò sóng khu này! Hai thằng đang kéo cửa cuốn sắt chuẩn bị di chuyển con bé Six đi nơi khác!”',
         sfx: 'shutter',
       },
       {
         id: 'ic_4',
+        atSec: 15.8,
         speaker: 'KHÔNG_TÊN // #443',
-        text: '“Mày phải khôi phục bằng được bức ảnh trong thư mục Đã Xóa trên máy Six NGAY BÂY GIỜ! Nối nốt mảnh ghép cuối ở Bảng Manh Mối đi — đó là thứ duy nhất đủ sức ép công an phong tỏa cảng Đông Xuyên đêm nay!”',
+        text: '“Mày phải khôi phục bằng được bức ảnh trong thư mục Đã Xóa trên máy Six NGAY BÂY GIỜ! Đọc lại dòng tái bút trong Ghi chú mật con bé đi — đó là thứ duy nhất đủ sức ép công an phong tỏa cảng Đông Xuyên đêm nay!”',
         sfx: 'metal',
       },
     ],

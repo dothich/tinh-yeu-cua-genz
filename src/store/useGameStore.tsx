@@ -304,6 +304,7 @@ interface GameContextValue {
   aiSettingsOpen: boolean;
   setAiSettingsOpen: (open: boolean) => void;
   markScareTriggered: (scareId: string) => void;
+  addExposure: (delta: number, badEndingText?: string) => void;
   recoverFromBadEnding: () => void;
   activeCutscene: CutsceneScript | null;
   finishCutscene: (cs: CutsceneScript) => void;
@@ -515,6 +516,22 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       ...prev,
       triggeredScareIds: addUnique(prev.triggeredScareIds, [scareId]),
     }));
+  }, []);
+
+  const addExposure = useCallback((delta: number, badEndingText?: string) => {
+    setState((prev) => {
+      const nextExposure = clampStat((prev.exposure ?? 0) + delta);
+      const hitLimit = nextExposure >= 100;
+      if (hitLimit) soundEngine.playCaughtStinger();
+      return {
+        ...prev,
+        exposure: nextExposure,
+        badEndingReason: hitLimit
+          ? badEndingText ||
+            'MỨC LỘ DIỆN ĐẠT 100%! Kẻ đứng sau đường dây Đông Xuyên đã lần ra tung tích của bạn. Thiết bị của Six bị xóa sạch từ xa và đèn pha chiếc bán tải đen dừng ngay đầu hẻm...'
+          : prev.badEndingReason,
+      };
+    });
   }, []);
 
   const recoverFromBadEnding = useCallback(() => {
@@ -1329,6 +1346,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         aiSettingsOpen,
         setAiSettingsOpen,
         markScareTriggered,
+        addExposure,
         recoverFromBadEnding,
         activeCutscene,
         finishCutscene,

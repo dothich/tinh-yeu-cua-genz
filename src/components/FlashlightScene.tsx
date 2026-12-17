@@ -28,6 +28,7 @@ export const FlashlightScene: React.FC = () => {
     flashlightOpen,
     closeFlashlightScene,
     discoverFlashlightItem,
+    addExposure,
   } = useGame();
 
   const stageRef = useRef<HTMLDivElement | null>(null);
@@ -64,11 +65,12 @@ export const FlashlightScene: React.FC = () => {
 
     let stepTimer: number | null = null;
     let phaseTimer: number | null = null;
+    const extraTimers: number[] = [];
 
     if (patrolPhase === 'safe') {
       phaseTimer = window.setTimeout(() => {
         setPatrolPhase('approaching');
-      }, 7500);
+      }, 7200);
     } else if (patrolPhase === 'approaching') {
       let step = 0;
       soundEngine.playFootstep(0.45);
@@ -83,29 +85,50 @@ export const FlashlightScene: React.FC = () => {
         setPatrolPhase('passing');
       }, 3400);
     } else if (patrolPhase === 'passing') {
+      // Kẻ đi tuần dừng sát cửa sổ tầng 3: bước chân nặng + vặn thử tay nắm cửa + tim đập dồn!
+      soundEngine.playFootstep(1.0);
       soundEngine.playHeartbeat(1.3);
+      extraTimers.push(
+        window.setTimeout(() => {
+          soundEngine.playDoorHandleRattle();
+        }, 950),
+        window.setTimeout(() => {
+          soundEngine.playHeartbeat(1.35);
+        }, 1650),
+        window.setTimeout(() => {
+          soundEngine.playFootstep(0.7);
+        }, 2450),
+        window.setTimeout(() => {
+          soundEngine.playFootstep(0.4);
+        }, 3100)
+      );
       phaseTimer = window.setTimeout(() => {
         setPatrolPhase('safe');
-      }, 3200);
+      }, 3600);
     }
 
     return () => {
       if (stepTimer) window.clearInterval(stepTimer);
       if (phaseTimer) window.clearTimeout(phaseTimer);
+      extraTimers.forEach((id) => window.clearTimeout(id));
     };
   }, [flashlightOpen, patrolPhase, allFound, caught]);
 
-  // Nếu để đèn pin SÁNG khi kẻ lạ đang đi ngang cửa sổ ('passing') -> BỊ PHÁT HIỆN!
+  // Nếu để đèn pin SÁNG khi kẻ lạ đang đi ngang cửa sổ ('passing') -> BỊ PHÁT HIỆN (+15% Lộ Diện)!
   useEffect(() => {
     if (!flashlightOpen || allFound || caught) return;
     if (patrolPhase === 'passing' && lightOn) {
       const grace = window.setTimeout(() => {
         soundEngine.playCaughtStinger();
+        addExposure(
+          15,
+          'BẠN BỊ PHÁT HIỆN TRONG PHÒNG CLB TẦNG 3! Ánh đèn pin hắt qua cửa sổ khiến kẻ đi tuần lập tức báo động cho Vũ Mạnh Cường — máy Six bị gửi lệnh xóa sạch dữ liệu từ xa...'
+        );
         setCaught(true);
       }, 450);
       return () => window.clearTimeout(grace);
     }
-  }, [flashlightOpen, patrolPhase, lightOn, allFound, caught]);
+  }, [flashlightOpen, patrolPhase, lightOn, allFound, caught, addExposure]);
 
   if (!flashlightOpen) return null;
 
@@ -364,13 +387,13 @@ export const FlashlightScene: React.FC = () => {
           {caught && (
             <div className="absolute inset-0 z-40 bg-rose-950/90 backdrop-blur-sm flex flex-col items-center justify-center p-6 text-center space-y-4 animate-shake">
               <div className="text-xs font-mono-tech uppercase tracking-[0.25em] text-rose-300 font-bold">
-                [RẦM!! TAY NẮM CỬA PHÒNG BỊ VẶN MẠNH!]
+                [RẦM!! TAY NẮM CỬA PHÒNG BỊ VẶN MẠNH! • +15% LỘ DIỆN]
               </div>
               <h3 className="text-2xl font-black text-white">
                 ÁNH ĐÈN PIN ĐÃ LÀM LỘ VỊ TRÍ CỦA BẠN!
               </h3>
               <p className="text-sm text-rose-100 max-w-md leading-relaxed">
-                Kẻ đi tuần ngoài hành lang nhìn thấy tia sáng hắt qua khe cửa sổ tầng 3! Khi nghe tiếng bước chân lại gần, bạn phải <b>TẮT ĐÈN PIN NGAY (nhấn SPACE)</b> và chờ hắn đi qua!
+                Kẻ đi tuần ngoài hành lang nhìn thấy tia sáng hắt qua khe cửa sổ tầng 3! Độ lộ diện vừa tăng <b className="text-amber-300">+15%</b> (hiện tại: <b>{state.exposure}%</b>). Khi nghe tiếng bước chân lại gần, bạn phải <b>TẮT ĐÈN PIN NGAY (nhấn SPACE)</b> và nín thở chờ hắn đi qua!
               </p>
               <button
                 type="button"

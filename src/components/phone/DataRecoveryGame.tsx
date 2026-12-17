@@ -9,26 +9,32 @@ interface RecoveryStage {
   cells: number[];
 }
 
-const TOTAL_SECONDS = 45;
+const TOTAL_SECONDS = 35;
 
 const STAGES: RecoveryStage[] = [
   {
-    label: 'SECTOR 1/3 — Khớp tổng tín hiệu 18',
+    label: 'SECTOR 1/4 — Khớp tổng tín hiệu 18',
     targetSum: 18,
-    hintCode: 'Chọn ĐÚNG 2 mảnh dữ liệu có tổng bằng 18',
-    cells: [4, 7, 12, 9, 11, 5, 14, 3, 6],
+    hintCode: 'Tìm cặp duy nhất có tổng bằng 18',
+    cells: [3, 7, 13, 8, 11, 4, 16, 6, 9],
   },
   {
-    label: 'SECTOR 2/3 — Khớp mã khung hình 43',
+    label: 'SECTOR 2/4 — Khớp mã khung hình 43',
     targetSum: 43,
-    hintCode: 'Chọn ĐÚNG 2 mảnh dữ liệu có tổng bằng 43',
-    cells: [15, 22, 19, 28, 11, 24, 31, 14, 21],
+    hintCode: 'Tìm cặp duy nhất có tổng bằng 43',
+    cells: [14, 21, 19, 27, 12, 24, 33, 17, 25],
   },
   {
-    label: 'SECTOR 3/3 — Tái tạo lớp ảnh gốc 83',
+    label: 'SECTOR 3/4 — Giải nén siêu dữ liệu 83',
     targetSum: 83,
-    hintCode: 'Chọn ĐÚNG 2 mảnh dữ liệu có tổng bằng 83',
-    cells: [37, 41, 29, 46, 52, 34, 42, 31, 49],
+    hintCode: 'Tìm cặp duy nhất có tổng bằng 83',
+    cells: [36, 41, 29, 45, 53, 34, 42, 31, 48],
+  },
+  {
+    label: 'SECTOR 4/4 — Tái tạo lớp ảnh gốc 121',
+    targetSum: 121,
+    hintCode: 'Tìm cặp duy nhất có tổng bằng 121',
+    cells: [49, 64, 53, 71, 44, 67, 57, 39, 62],
   },
 ];
 
@@ -86,14 +92,14 @@ export const DataRecoveryGame: React.FC<{ onComplete: () => void }> = ({ onCompl
           <h3 className="text-lg font-black text-white">Phân vùng ảnh đã bị cắt ngang</h3>
         </div>
         <p className="text-xs text-slate-300 leading-relaxed max-w-xs">
-          Hết 45 giây trước khi hoàn tất ghép 3 sector. Tín hiệu xóa từ xa vừa làm gián đoạn quá trình trích xuất từ bộ nhớ đệm!
+          Hết 35 giây trước khi hoàn tất ghép 4 sector. Tín hiệu xóa từ xa vừa làm gián đoạn quá trình trích xuất từ bộ nhớ đệm!
         </p>
         <button
           type="button"
           onClick={handleRetry}
           className="px-5 py-3 rounded-2xl bg-[#d9a85b] hover:bg-[#e5be78] text-slate-950 text-sm font-extrabold flex items-center gap-2 shadow-lg transition"
         >
-          <RotateCcw className="w-4 h-4" /> Thử khôi phục lại từ bộ nhớ đệm (45s)
+          <RotateCcw className="w-4 h-4" /> Thử khôi phục lại từ bộ nhớ đệm (35s)
         </button>
       </div>
     );
@@ -101,6 +107,7 @@ export const DataRecoveryGame: React.FC<{ onComplete: () => void }> = ({ onCompl
 
   const stage = STAGES[stageIdx];
   const pct = Math.round((stageIdx / STAGES.length) * 100);
+  const wipePct = Math.min(100, Math.round(((TOTAL_SECONDS - timeLeft) / TOTAL_SECONDS) * 100));
   const urgent = timeLeft <= 12;
 
   const handleCellClick = (idx: number) => {
@@ -157,7 +164,7 @@ export const DataRecoveryGame: React.FC<{ onComplete: () => void }> = ({ onCompl
         >
           <span className="text-[11px] font-mono-tech font-extrabold flex items-center gap-1.5 truncate">
             <ShieldAlert className="w-3.5 h-3.5 shrink-0" />
-            PHÁT HIỆN LỆNH XÓA TỪ XA (REMOTE WIPE)
+            REMOTE WIPE ĐANG XÓA Ổ ({wipePct}%)
           </span>
           <span className="font-mono-tech font-black text-sm flex items-center gap-1 shrink-0">
             <Clock className="w-3.5 h-3.5" />
@@ -229,7 +236,7 @@ export const DataRecoveryGame: React.FC<{ onComplete: () => void }> = ({ onCompl
       <div className="rounded-xl bg-[#131d33] border border-slate-800 px-3.5 py-2 text-xs text-slate-400 flex items-center justify-between">
         <span>Chọn sai trừ 5 giây • Chạy đua trước khi bị xóa</span>
         <span className="inline-flex items-center gap-1 text-emerald-400 font-mono-tech font-bold">
-          <CheckCircle2 className="w-3.5 h-3.5" /> {stageIdx}/3
+          <CheckCircle2 className="w-3.5 h-3.5" /> {stageIdx}/{STAGES.length}
         </span>
       </div>
     </div>

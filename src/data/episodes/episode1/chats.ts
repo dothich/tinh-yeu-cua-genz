@@ -111,6 +111,7 @@ export const EP1_THREADS: ChatThreadDefinition[] = [
         id: 'u443_finale_shock',
         triggerGlitch: true,
         setFlags: ['ending_triggered'],
+        disableAiInput: true,
         messages: [
           {
             id: 'u443_f1',
@@ -419,9 +420,8 @@ export const EP1_THREADS: ChatThreadDefinition[] = [
             '... !',
             '...!',
             'dấu ... !',
-            'sai chính tả',
-            'chính tả',
-            'dấu chấm than',
+            'chữ gío',
+            'lỗi gío',
           ],
           wrongReplyText:
             'Hương Nhàn cười khẩy: "Đoán mò vớ vẩn! Thứ đó chả chứng minh được gì cả — cậu định vu khống tôi thật đấy à?!" (+10% Lộ Diện)',
@@ -434,6 +434,7 @@ export const EP1_THREADS: ChatThreadDefinition[] = [
       },
       nhan_round2_deny: {
         id: 'nhan_round2_deny',
+        disableAiInput: true,
         messages: [
           { id: 'nh_m6', senderId: 'nhan', text: '...Khoan đã.', timestamp: '20:38' },
           { id: 'nh_m7', senderId: 'nhan', text: 'Ông đọc lén tin nhắn của tôi với Six ở đâu?! Ông ĐANG GIỮ ĐIỆN THOẠI NÓ À?!', timestamp: '20:39' },
@@ -643,7 +644,7 @@ export const EP1_THREADS: ChatThreadDefinition[] = [
           { id: 'hy_m7', senderId: 'huy', text: 'ĐỪNG ĐƯA GIẤY NỢ ĐÓ CHO CÔNG AN! Tụi nó sẽ giết bố tôi mất!!', timestamp: '21:12' },
           { id: 'hy_m8', senderId: 'huy', text: 'Chiều 12/12 thằng Vũ Mạnh Cường dí dao ép tôi cạy tủ lấy thẻ nhớ và nhắn dụ Six ra hẻm 443 lúc 19:50.', timestamp: '21:13' },
           { id: 'hy_m9', senderId: 'huy', text: 'Tôi thề tôi tưởng tụi nó chỉ lấy thẻ nhớ rồi thả! Ai ngờ hai thằng trên chiếc bán tải đen kéo Six lên xe luôn!!', timestamp: '21:14' },
-          { id: 'hy_m10', senderId: 'huy', text: 'Trước lúc cửa xe sập lại, Six hét lớn lắm — nó bảo nó giấu dấu vết trong mấy lần chuyển tiền cho Vũ Mạnh Cường!', timestamp: '21:14' },
+          { id: 'hy_m10', senderId: 'huy', text: 'Trước lúc bị bịt miệng đẩy lên xe, Six vùng ra la thất thanh một câu rất lạ mà tôi không hiểu: "Bốn lần... từ cũ tới mới!" rồi chiếc bán tải phóng mất hút!', timestamp: '21:14' },
         ],
         choices: [
           {

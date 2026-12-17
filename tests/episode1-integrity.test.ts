@@ -352,4 +352,63 @@ describe('Tính toàn vẹn dữ liệu & Kịch bản Hardcore v3.0 — Tình y
     expect(getInGameClock(init)).toMatch(/^2[01]:\d{2}$/);
     expect(getNextThreadTimestamp(init, 'minh_nhan', 1)).toMatch(/^2[01]:\d{2}$/);
   });
+
+  it('kiểm định toàn diện v4.1 Final Polish (không lộ đáp án, logic số điện thoại, 1 cặp duy nhất & đồng bộ audio)', () => {
+    // 1. Bảng Manh Mối & Suy luận không được giải hộ đáp án
+    const clueById = Object.fromEntries(EPISODE_1.clues.map((c) => [c.id, c]));
+    const dedById = Object.fromEntries(EPISODE_1.deductions.map((d) => [d.id, d]));
+    expect(clueById.clue_confession_4439.summary).not.toContain('Trạm Gío');
+    expect(clueById.clue_confession_4439.summary).not.toContain('... !');
+    expect(clueById.clue_nhan_typing.summary).not.toContain('Trạm Gío');
+    expect(clueById.clue_wallet_cuong.summary).not.toContain('K - H - O - 4');
+    expect(clueById.clue_voicememo_0047.summary).not.toContain('còi tàu');
+    expect(dedById.deduction_confession.conclusion).not.toContain('Trạm Gío');
+    expect(dedById.deduction_final_pin.conclusion).not.toContain('4434');
+
+    // 2. Số điện thoại Lai Bâng và Six tách biệt, không dính nghịch lý 181-026
+    const lbLogOnSix = EPISODE_1.callLogs.find((c) => c.id === 'cl_pa_4')!;
+    const sixLogOnLb = EPISODE_1.callLogs.find((c) => c.id === 'cl_lb_2')!;
+    expect(lbLogOnSix.phoneNumber).not.toBe(sixLogOnLb.phoneNumber);
+    expect(lbLogOnSix.phoneNumber).not.toContain('181-026');
+    expect(sixLogOnLb.phoneNumber).not.toContain('181-026');
+
+    // 3. Cuộc gọi Vũ Mạnh Cường có nhánh gọi sớm chống spoil
+    const cuongDial = EPISODE_1.dialableNumbers.find((d) => d.number === '0987124432')!;
+    expect(cuongDial.fullTranscriptFlag).toBe('cuong_threatened');
+    expect(cuongDial.earlyTranscript?.length).toBeGreaterThanOrEqual(2);
+    const earlyJoined = cuongDial.earlyTranscript!.map((l) => l.text).join(' ');
+    expect(earlyJoined).not.toContain('18/10');
+    expect(earlyJoined).not.toContain('chặn tin nhắn');
+
+    // 4. Cuộc gọi khẩn #443 có atSec đồng bộ và không phá nhập vai "Bảng Manh Mối"
+    const call443 = EPISODE_1.incomingCalls[0];
+    expect(call443.lines.every((l) => typeof l.atSec === 'number')).toBe(true);
+    expect(call443.lines.map((l) => l.text).join(' ')).not.toContain('Bảng Manh Mối');
+
+    // 5. Khóa thanh chat AI ở các phán quyết đếm ngược sinh tử
+    const u443 = EPISODE_1.threads.find((t) => t.id === 'minh_unknown443')!;
+    const nhan = EPISODE_1.threads.find((t) => t.id === 'minh_nhan')!;
+    expect(u443.nodes?.u443_finale_shock.disableAiInput).toBe(true);
+    expect(nhan.nodes?.nhan_round2_deny.disableAiInput).toBe(true);
+
+    // 6. Avatar 2D .jpg đồng bộ cho Giáp Phương Em
+    expect(CHARACTERS.phuongem.avatarImage).toBe('./assets/avatars/phuongem_avatar.jpg');
+
+    // 7. Mọi sector trong DataRecoveryGame có đúng 1 cặp duy nhất đạt tổng mục tiêu
+    const stages: Array<{ target: number; cells: number[] }> = [
+      { target: 18, cells: [3, 7, 13, 8, 11, 4, 16, 6, 9] },
+      { target: 43, cells: [14, 21, 19, 27, 12, 24, 33, 17, 25] },
+      { target: 83, cells: [36, 41, 29, 45, 53, 34, 42, 31, 48] },
+      { target: 121, cells: [49, 64, 53, 71, 44, 67, 57, 39, 62] },
+    ];
+    for (const st of stages) {
+      let pairs = 0;
+      for (let i = 0; i < st.cells.length; i++) {
+        for (let j = i + 1; j < st.cells.length; j++) {
+          if (st.cells[i] + st.cells[j] === st.target) pairs++;
+        }
+      }
+      expect(pairs, `Sector tổng ${st.target} phải có đúng 1 cặp duy nhất`).toBe(1);
+    }
+  });
 });

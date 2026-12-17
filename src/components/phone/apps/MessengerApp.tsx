@@ -138,6 +138,7 @@ export const MessengerApp: React.FC<{ phone: PhoneOwner }> = ({ phone }) => {
       selectedThread &&
       !selectedThread.staticMessages &&
       threadAvailability === 'online' &&
+      !currentNode?.disableAiInput &&
       aiSettings.enabled &&
       isThreadAiSupported(selectedThread.id) &&
       !state.badEndingReason

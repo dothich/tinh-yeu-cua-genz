@@ -65,7 +65,7 @@ export const NotesApp: React.FC = () => {
                   setPwInput(e.target.value.toUpperCase());
                   setPwError(null);
                 }}
-                placeholder="Nhập mật khẩu (VD: ABC123)"
+                placeholder="Nhập mật khẩu..."
                 className="w-full px-3.5 py-2.5 rounded-xl bg-[#131d33] border border-slate-600 focus:border-[#e5be78] focus:outline-none text-center font-mono-tech text-base tracking-widest text-white uppercase"
               />
               {pwError && <p className="text-xs text-amber-300 leading-snug">{pwError}</p>}

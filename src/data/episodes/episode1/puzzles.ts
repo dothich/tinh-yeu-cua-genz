@@ -69,14 +69,14 @@ export const EP1_PUZZLES: PuzzleDefinition[] = [
   {
     id: 'puzzle_deleted_folder',
     chapterId: 'ch6',
-    title: 'Mã PIN 4 số & Khôi phục tệp ảnh đêm 18/10 (45 giây)',
-    objective: 'Mở mục "Đã xóa gần đây" trên Máy Six và hoàn thành 3 sector khôi phục ảnh trước khi Remote Wipe hoàn tất.',
-    answer: 'Mã PIN: 4434 → Chọn 2 ô có tổng bằng 18, 43 và 83 trong 45 giây',
+    title: 'Mã PIN 4 số & Khôi phục tệp ảnh đêm 18/10 (35 giây)',
+    objective: 'Mở mục "Đã xóa gần đây" trên Máy Six và hoàn thành 4 sector khôi phục ảnh trước khi Remote Wipe hoàn tất.',
+    answer: 'Mã PIN: 4434 → Chọn đúng cặp duy nhất có tổng 18 (7+11), 43 (19+24), 83 (41+42) và 121 (64+57) trong 35 giây',
     completedFlag: 'deleted_folder_unlocked',
     hints: [
       'Tầng 1: Đọc kỹ dòng tái bút trong Ghi chú mật của Six: số địa chỉ cổng mới đường Bùi Thiện Ngộ của trường THPT Nguyễn Huệ (có thể tra cứu trong Trình duyệt Web) + con số nhà kho đêm 18/10.',
       'Tầng 2: Cổng mới THPT Nguyễn Huệ là 443 Bùi Thiện Ngộ, nhà kho là Kho 4 → Mã PIN 4 số là 4434.',
-      'Đáp án chính xác: Nhập 4434 vào mục "Đã xóa gần đây" → trong 45 giây (chọn sai bị trừ 5s), lần lượt chọn 2 ô có tổng bằng 18 (VD: 11+7), 43 (VD: 19+24) và 83 (VD: 41+42).',
+      'Đáp án chính xác: Nhập 4434 vào mục "Đã xóa gần đây" → trong 35 giây (chọn sai bị trừ 5s), lần lượt chọn cặp duy nhất: 7+11 (18), 19+24 (43), 41+42 (83) và 64+57 (121).',
     ],
   },
 ];

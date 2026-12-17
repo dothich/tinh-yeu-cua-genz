@@ -495,6 +495,51 @@ class SoundEngine {
     });
   }
 
+  /**
+   * Tiếng đổ chuông chờ kết nối khi gọi đi (tuuuut... dài 0.85s kiểu tổng đài VN).
+   */
+  public playDialingTone() {
+    if (!this.enabled) return;
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(425, now);
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(0.05, now + 0.03);
+    gain.gain.setValueAtTime(0.05, now + 0.78);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.85);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.88);
+  }
+
+  /**
+   * Tiếng vặn thử tay nắm cửa kim loại lạnh gáy ngoài phòng CLB tối om!
+   */
+  public playDoorHandleRattle() {
+    if (!this.enabled) return;
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    [0, 0.24, 0.52].forEach((offset, i) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(i === 1 ? 620 : 410, now + offset);
+      osc.frequency.exponentialRampToValueAtTime(140, now + offset + 0.09);
+      gain.gain.setValueAtTime(0.14, now + offset);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.11);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now + offset);
+      osc.stop(now + offset + 0.13);
+    });
+  }
+
   public playHeartbeat(intensity = 1) {
     if (!this.enabled) return;
     const ctx = this.ensureContext();

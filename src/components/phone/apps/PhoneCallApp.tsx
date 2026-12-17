@@ -24,23 +24,42 @@ export const PhoneCallApp: React.FC<{ phone: PhoneOwner }> = ({ phone }) => {
 
   // Trạng thái cuộc gọi đang diễn ra (chỉ trên máy Lai Bâng có SIM)
   const [activeCall, setActiveCall] = useState<DialableNumber | null>(null);
+  const [activeTranscript, setActiveTranscript] = useState<DialableNumber['transcript']>([]);
+  const [isDialing, setIsDialing] = useState(false);
   const [shownLines, setShownLines] = useState(0);
   const [callSec, setCallSec] = useState(0);
 
   const logs = episode.callLogs.filter((c) => c.phone === phone);
 
+  // Hiệu ứng đổ chuông chờ kết nối 2 hồi trước khi đầu dây bên kia nhấc máy
   useEffect(() => {
-    if (!activeCall) return;
+    if (!activeCall || !isDialing) return;
+    soundEngine.playDialingTone();
+    const ring2 = window.setTimeout(() => {
+      soundEngine.playDialingTone();
+    }, 1150);
+    const connectTimer = window.setTimeout(() => {
+      soundEngine.playKeyTap();
+      setIsDialing(false);
+    }, 2200);
+    return () => {
+      window.clearTimeout(ring2);
+      window.clearTimeout(connectTimer);
+    };
+  }, [activeCall, isDialing]);
+
+  useEffect(() => {
+    if (!activeCall || isDialing) return;
     const secTimer = window.setInterval(() => setCallSec((s) => s + 1), 1000);
     return () => window.clearInterval(secTimer);
-  }, [activeCall]);
+  }, [activeCall, isDialing]);
 
   useEffect(() => {
-    if (!activeCall) return;
-    if (shownLines >= activeCall.transcript.length) return;
+    if (!activeCall || isDialing) return;
+    if (shownLines >= activeTranscript.length) return;
 
-    const line = activeCall.transcript[shownLines];
-    const delay = shownLines === 0 ? 550 : 1400;
+    const line = activeTranscript[shownLines];
+    const delay = shownLines === 0 ? 450 : 1450;
     const timer = window.setTimeout(() => {
       if (line.sfx && line.sfx !== 'voice') {
         soundEngine.playVoiceMemoCue(line.sfx);
@@ -49,7 +68,7 @@ export const PhoneCallApp: React.FC<{ phone: PhoneOwner }> = ({ phone }) => {
     }, delay);
 
     return () => window.clearTimeout(timer);
-  }, [activeCall, shownLines]);
+  }, [activeCall, isDialing, shownLines, activeTranscript]);
 
   const startCall = (rawNum: string) => {
     const clean = rawNum.replace(/\D/g, '');
@@ -67,11 +86,19 @@ export const PhoneCallApp: React.FC<{ phone: PhoneOwner }> = ({ phone }) => {
       return;
     }
 
+    const useEarly = Boolean(
+      matched.fullTranscriptFlag &&
+        matched.earlyTranscript &&
+        !state.flags.includes(matched.fullTranscriptFlag)
+    );
+
     setDialError(null);
     setActiveCall(matched);
+    setActiveTranscript(useEarly && matched.earlyTranscript ? matched.earlyTranscript : matched.transcript);
+    setIsDialing(true);
     setShownLines(0);
     setCallSec(0);
-    if (matched.setFlagOnCall) {
+    if (matched.setFlagOnCall && !useEarly) {
       markFlag(matched.setFlagOnCall);
     }
   };
@@ -85,7 +112,7 @@ export const PhoneCallApp: React.FC<{ phone: PhoneOwner }> = ({ phone }) => {
   // Màn hình đang kết nối cuộc gọi
   if (activeCall) {
     const isPinned = activeCall.clueId ? state.pinnedClueIds.includes(activeCall.clueId) : false;
-    const finished = shownLines >= activeCall.transcript.length;
+    const finished = !isDialing && shownLines >= activeTranscript.length;
 
     return (
       <div className="h-full flex flex-col justify-between bg-gradient-to-b from-[#0b1120] via-[#131f38] to-[#080d1a] text-slate-100 p-5">
@@ -96,7 +123,9 @@ export const PhoneCallApp: React.FC<{ phone: PhoneOwner }> = ({ phone }) => {
           <h3 className="text-lg font-extrabold text-white">{activeCall.callerLabel}</h3>
           <p className="text-xs font-mono-tech text-[#e5be78] mt-0.5">{activeCall.displayNumber}</p>
           <p className="text-xs text-slate-400 mt-1">
-            {finished
+            {isDialing
+              ? 'Đang đổ chuông...'
+              : finished
               ? 'Cuộc gọi đã kết thúc'
               : `Đang kết nối • 00:${String(callSec).padStart(2, '0')}`}
           </p>
@@ -104,19 +133,29 @@ export const PhoneCallApp: React.FC<{ phone: PhoneOwner }> = ({ phone }) => {
 
         {/* Nội dung thoại trực tiếp */}
         <div className="flex-1 overflow-y-auto my-4 space-y-2.5 pr-1">
-          {activeCall.transcript.slice(0, shownLines).map((line, i) => (
-            <div
-              key={i}
-              className="rounded-xl bg-[#16223b]/90 border border-slate-700/80 p-3 text-sm leading-relaxed"
-            >
-              <div className="text-xs font-bold text-sky-300 mb-0.5">{line.speaker}</div>
-              <p className="text-slate-100">{line.text}</p>
+          {isDialing ? (
+            <div className="h-full flex flex-col items-center justify-center text-center gap-3 text-slate-300">
+              <div className="text-xs font-mono-tech uppercase tracking-[0.2em] text-[#e5be78] animate-pulse">
+                TÚT... TÚT... ĐANG CHỜ ĐẦU DÂY BÊN KIA NHẤC MÁY
+              </div>
             </div>
-          ))}
-          {!finished && (
-            <div className="text-center text-xs text-slate-400 animate-pulse py-2">
-              Đang truyền âm thanh đường dây...
-            </div>
+          ) : (
+            <>
+              {activeTranscript.slice(0, shownLines).map((line, i) => (
+                <div
+                  key={i}
+                  className="rounded-xl bg-[#16223b]/90 border border-slate-700/80 p-3 text-sm leading-relaxed"
+                >
+                  <div className="text-xs font-bold text-sky-300 mb-0.5">{line.speaker}</div>
+                  <p className="text-slate-100">{line.text}</p>
+                </div>
+              ))}
+              {!finished && (
+                <div className="text-center text-xs text-slate-400 animate-pulse py-2">
+                  Đang truyền âm thanh đường dây...
+                </div>
+              )}
+            </>
           )}
         </div>
 

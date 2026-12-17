@@ -122,7 +122,7 @@ export const CHARACTERS: Record<CharacterId, CharacterProfile> = {
     schoolOrArea: 'Nhà riêng gần Chợ Rạch Dừa, TP. Vũng Tàu',
     avatarText: 'PE',
     avatarColor: '#a855f7',
-    avatarImage: './assets/avatars/phuongem_avatar.svg',
+    avatarImage: './assets/avatars/phuongem_avatar.jpg',
     isSuspect: true,
     initialTrust: 35,
     initialSuspicion: 15,

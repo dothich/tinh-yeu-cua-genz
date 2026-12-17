@@ -10,21 +10,24 @@ type ActiveScare =
   | { type: 'paranoia_trung'; step: 'alert' };
 
 /**
- * 3 sự kiện tâm lý bất ngờ phá vỡ cảm giác an toàn của người chơi:
+ * 4 sự kiện tâm lý bất ngờ phá vỡ cảm giác an toàn của người chơi (tách nhịp chống đè nhau):
  * 1. Sau khi mở khóa máy Six ~14s: chớp tối 0.42s + 3 tiếng gõ cửa gỗ ngoài phòng + lời nhắn rợn gáy.
  * 2. Sau khi Đặng Gia Huy thú nhận ~7.5s: tài khoản Six (không SIM!) tự hiện "đang nhập..." gửi chữ "đừng" rồi tự thu hồi!
- * 3. Sau khi mở khóa Ghi chú mật ~7s: Cảnh báo hệ thống Find My Device — ai đó đang định vị máy Six chỉ cách 280m -> 190m trên đường Bình Giã!
+ * 3. Sau khi mở khóa Ghi chú mật ~6s: Cảnh báo Find My Device — ai đó đang định vị máy Six từ 280m → 190m trên đường Bình Giã!
+ * 4. SAU KHI biến cố #3 kết thúc hoàn toàn (khi mở Bản đồ GPS hoặc sau 9s): Tin nhắn mã hóa tự hủy #443 nghi ngờ script Hà Văn Trung!
  */
 export const PsychologicalScareOverlay: React.FC = () => {
   const { state, activeCutscene, flashlightOpen, markScareTriggered } = useGame();
   const [scare, setScare] = useState<ActiveScare | null>(null);
 
+  const blockedByOverlay = Boolean(
+    !state.started || activeCutscene || flashlightOpen || state.badEndingReason || scare !== null
+  );
+
   // Biến cố 1: 3 tiếng gõ cửa sau khi mở khóa Máy Six
   useEffect(() => {
     if (
-      !state.started ||
-      activeCutscene ||
-      flashlightOpen ||
+      blockedByOverlay ||
       !state.phuongAnhPhoneUnlocked ||
       state.triggeredScareIds.includes('scare_door_knock')
     ) {
@@ -37,29 +40,25 @@ export const PsychologicalScareOverlay: React.FC = () => {
       setScare({ type: 'door_knock', step: 'blackout' });
       window.setTimeout(() => {
         soundEngine.playHeartbeat(1.1);
-        setScare({ type: 'door_knock', step: 'text' });
+        setScare((curr) => (curr?.type === 'door_knock' ? { type: 'door_knock', step: 'text' } : curr));
       }, 420);
       window.setTimeout(() => {
-        setScare(null);
-      }, 5600);
+        setScare((curr) => (curr?.type === 'door_knock' ? null : curr));
+      }, 5800);
     }, 14000);
 
     return () => window.clearTimeout(timer);
   }, [
-    state.started,
+    blockedByOverlay,
     state.phuongAnhPhoneUnlocked,
     state.triggeredScareIds,
-    activeCutscene,
-    flashlightOpen,
     markScareTriggered,
   ]);
 
   // Biến cố 2: Tài khoản Six bỗng nhiên "đang nhập..." gửi chữ "đừng" rồi tự thu hồi!
   useEffect(() => {
     if (
-      !state.started ||
-      activeCutscene ||
-      flashlightOpen ||
+      blockedByOverlay ||
       !state.flags.includes('huy_confessed') ||
       state.triggeredScareIds.includes('scare_six_ghost')
     ) {
@@ -73,35 +72,31 @@ export const PsychologicalScareOverlay: React.FC = () => {
 
       window.setTimeout(() => {
         soundEngine.playMessageIn();
-        setScare({ type: 'six_ghost', step: 'word' });
+        setScare((curr) => (curr?.type === 'six_ghost' ? { type: 'six_ghost', step: 'word' } : curr));
       }, 2800);
 
       window.setTimeout(() => {
         soundEngine.playGlitchShock();
-        setScare({ type: 'six_ghost', step: 'recalled' });
+        setScare((curr) => (curr?.type === 'six_ghost' ? { type: 'six_ghost', step: 'recalled' } : curr));
       }, 4900);
 
       window.setTimeout(() => {
-        setScare(null);
-      }, 7600);
+        setScare((curr) => (curr?.type === 'six_ghost' ? null : curr));
+      }, 7800);
     }, 7500);
 
     return () => window.clearTimeout(timer);
   }, [
-    state.started,
+    blockedByOverlay,
     state.flags,
     state.triggeredScareIds,
-    activeCutscene,
-    flashlightOpen,
     markScareTriggered,
   ]);
 
   // Biến cố 3: Cảnh báo Find My Device — ai đó đang định vị máy Six cách 280m -> 190m!
   useEffect(() => {
     if (
-      !state.started ||
-      activeCutscene ||
-      flashlightOpen ||
+      blockedByOverlay ||
       !state.flags.includes('note_secret_unlocked') ||
       state.triggeredScareIds.includes('scare_find_my_280m')
     ) {
@@ -117,53 +112,51 @@ export const PsychologicalScareOverlay: React.FC = () => {
       window.setTimeout(() => {
         soundEngine.playHeartbeat(1.3);
         soundEngine.playCountdownTick(true);
-        setScare({ type: 'find_my_280m', step: 'closer' });
-      }, 3100);
+        setScare((curr) => (curr?.type === 'find_my_280m' ? { type: 'find_my_280m', step: 'closer' } : curr));
+      }, 3200);
 
       window.setTimeout(() => {
-        setScare(null);
-      }, 6800);
-    }, 7000);
+        setScare((curr) => (curr?.type === 'find_my_280m' ? null : curr));
+      }, 7200);
+    }, 6000);
 
     return () => window.clearTimeout(timer);
   }, [
-    state.started,
+    blockedByOverlay,
     state.flags,
     state.triggeredScareIds,
-    activeCutscene,
-    flashlightOpen,
     markScareTriggered,
   ]);
 
-  // Biến cố 4: Cảnh báo Paranoia nghi ngờ nội gián sau khi Trung trích xuất GPS (map_unlocked)
+  // Biến cố 4: Cảnh báo Paranoia nghi ngờ nội gián — CHỈ nổ sau khi Biến cố #3 đã kết thúc hoàn toàn!
+  const isViewingMap = state.activePhone === 'phuonganh' && state.activeApps.phuonganh === 'map';
   useEffect(() => {
     if (
-      !state.started ||
-      activeCutscene ||
-      flashlightOpen ||
+      blockedByOverlay ||
       !state.flags.includes('map_unlocked') ||
+      !state.triggeredScareIds.includes('scare_find_my_280m') ||
       state.triggeredScareIds.includes('scare_paranoia_trung')
     ) {
       return;
     }
 
+    const delayMs = isViewingMap ? 2200 : 9000;
     const timer = window.setTimeout(() => {
       markScareTriggered('scare_paranoia_trung');
       soundEngine.playGlitchShock();
       soundEngine.playHeartbeat(1.2);
       setScare({ type: 'paranoia_trung', step: 'alert' });
       window.setTimeout(() => {
-        setScare(null);
-      }, 7200);
-    }, 4500);
+        setScare((curr) => (curr?.type === 'paranoia_trung' ? null : curr));
+      }, 7800);
+    }, delayMs);
 
     return () => window.clearTimeout(timer);
   }, [
-    state.started,
+    blockedByOverlay,
+    isViewingMap,
     state.flags,
     state.triggeredScareIds,
-    activeCutscene,
-    flashlightOpen,
     markScareTriggered,
   ]);
 

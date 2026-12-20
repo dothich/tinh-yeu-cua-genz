@@ -18,6 +18,9 @@ import {
   EP1_WEB_ARTICLES,
 } from './episode1/extraAppsData';
 import { EP1_PUZZLES } from './episode1/puzzles';
+import { EPISODE_2 } from './episode2';
+
+export { EPISODE_2 };
 
 export const EPISODE_1: EpisodeDefinition = {
   id: 'ep1',
@@ -67,10 +70,10 @@ export const EPISODE_CATALOG: Array<Pick<EpisodeDefinition, 'id' | 'number' | 't
     id: 'ep2',
     number: 2,
     title: 'Sông Dinh Không Đáy',
-    subtitle: 'Truy dấu biển số 72C-419.83 & Công ty vỏ bọc tại P. Rạch Dừa',
-    status: 'coming_soon',
+    subtitle: 'Visual Novel Lai • Truy dấu biển số 72C-419.83 & Công ty vỏ bọc tại P. Rạch Dừa',
+    status: 'playable',
     synopsis:
-      'Chiếc bán tải đen đã chuyển Six rời khỏi Kho 4 ngay trước khi công an ập tới. Lai Bâng và Giáp Phương Em phải giải mã hồ sơ công ty vận tải ma tại Rạch Dừa và đối mặt với Vũ Mạnh Cường.',
+      'Chiếc bán tải đen đã chuyển Six rời khỏi Kho 4 ngay trước khi công an ập tới. Chế độ Visual Novel Lai: chỉ đường sinh tồn 10 giây cho Giáp Phương Em, giải mã vận đơn ma BEN07 và đối mặt Container số 07.',
   },
   {
     id: 'ep3',

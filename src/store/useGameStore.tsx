@@ -1,6 +1,8 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { CHARACTERS } from '../data/characters';
-import { EPISODE_1 } from '../data/episodes';
+import { EPISODE_1, EPISODE_2 } from '../data/episodes';
+import { EP2_VN_SCENES } from '../data/episodes/episode2';
+import { VnChoice } from '../types/vn';
 import {
   AiSettings,
   loadAiSettings,
@@ -285,6 +287,14 @@ interface GameContextValue {
   activeThreadId: Record<PhoneOwner, string | null>;
   setActiveThreadId: (phone: PhoneOwner, threadId: string | null) => void;
   startGame: (enableAmbient?: boolean) => void;
+  startEpisode2: (enableAmbient?: boolean) => void;
+  vnMode: boolean;
+  setVnMode: (active: boolean) => void;
+  vnSceneId: string;
+  selectVnChoice: (choice: VnChoice) => void;
+  triggerVnTimeout: (timeoutSceneId: string) => void;
+  advanceVnScene: (nextSceneId: string) => void;
+  completeEp2Ending: () => void;
   switchPhone: (phone: PhoneOwner) => void;
   openApp: (phone: PhoneOwner, app: PhoneAppId) => void;
   drawerOpen: boolean;
@@ -345,14 +355,12 @@ interface GameContextValue {
 const GameContext = createContext<GameContextValue | null>(null);
 
 export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const episode = EPISODE_1;
-
   const [hasSaveInStorage, setHasSaveInStorage] = useState<boolean>(() => {
     try {
       const raw = localStorage.getItem(SAVE_STORAGE_KEY);
       if (!raw) return false;
       const parsed = JSON.parse(raw) as GameSaveState;
-      return Boolean(parsed && parsed.started && parsed.episodeId === episode.id);
+      return Boolean(parsed && parsed.started && (parsed.episodeId === 'ep1' || parsed.episodeId === 'ep2'));
     } catch {
       return false;
     }
@@ -363,16 +371,19 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const raw = localStorage.getItem(SAVE_STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw) as GameSaveState;
-        if (parsed && parsed.version === 1 && parsed.episodeId === episode.id) {
-          // Luôn hiển thị màn Intro nếu muốn người chơi chọn Tiếp tục / Chơi mới
+        if (parsed && parsed.version === 1 && (parsed.episodeId === 'ep1' || parsed.episodeId === 'ep2')) {
           return { ...parsed, started: false };
         }
       }
     } catch {
       // ignore corrupted storage
     }
-    return createInitialGameState(episode);
+    return createInitialGameState(EPISODE_1);
   });
+
+  const episode = state.episodeId === 'ep2' ? EPISODE_2 : EPISODE_1;
+  const [vnMode, setVnMode] = useState<boolean>(false);
+  const [vnSceneId, setVnSceneId] = useState<string>('ep2_intro_room');
 
   const [toasts, setToasts] = useState<NotificationToast[]>([]);
   const [isGlitching, setIsGlitching] = useState(false);
@@ -449,20 +460,88 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setActiveThreadIdState((prev) => ({ ...prev, [phone]: threadId }));
   }, []);
 
-  const startGame = useCallback(
-    (enableAmbient = true) => {
-      const fresh = createInitialGameState(episode);
-      fresh.started = true;
-      fresh.ambientEnabled = enableAmbient;
-      setState(fresh);
-      setActiveThreadIdState({ minh: 'minh_unknown443', phuonganh: null });
-      soundEngine.playSuccessChime();
+  const startGame = useCallback((enableAmbient = true) => {
+    const fresh = createInitialGameState(EPISODE_1);
+    fresh.started = true;
+    fresh.ambientEnabled = enableAmbient;
+    setState(fresh);
+    setVnMode(false);
+    setActiveThreadIdState({ minh: 'minh_unknown443', phuonganh: null });
+    soundEngine.playSuccessChime();
+  }, []);
+
+  const startEpisode2 = useCallback((enableAmbient = true) => {
+    const fresh = createInitialGameState(EPISODE_2);
+    fresh.started = true;
+    fresh.ambientEnabled = enableAmbient;
+    fresh.phuongAnhPhoneUnlocked = true;
+    fresh.pinnedClueIds = [];
+    fresh.activeApps = { minh: 'browser', phuonganh: 'notes' };
+    setState(fresh);
+    setVnSceneId('ep2_intro_room');
+    setVnMode(true);
+    setActiveThreadIdState({ minh: 'minh_bopbop', phuonganh: null });
+    soundEngine.playSuccessChime();
+  }, []);
+
+  const applyVnSceneEffects = useCallback((targetSceneId: string) => {
+    const sc = EP2_VN_SCENES[targetSceneId];
+    setVnSceneId(targetSceneId);
+    if (!sc) return;
+    setState((prev) => {
+      const nextExp = clampStat((prev.exposure ?? 0) + (sc.exposureDelta ?? 0));
+      return {
+        ...prev,
+        flags: addUnique(prev.flags, sc.setFlags),
+        pinnedClueIds: addUnique(prev.pinnedClueIds, sc.unlockClueIds),
+        exposure: nextExp,
+        badEndingReason: sc.badEndingReason ?? prev.badEndingReason,
+      };
+    });
+  }, []);
+
+  const selectVnChoice = useCallback(
+    (choice: VnChoice) => {
+      setState((prev) => ({
+        ...prev,
+        flags: addUnique(prev.flags, choice.setFlags),
+        trust: applyStatDeltas(prev.trust, choice.trustDelta),
+        exposure: clampStat((prev.exposure ?? 0) + (choice.exposureDelta ?? 0)),
+      }));
+      applyVnSceneEffects(choice.nextSceneId);
     },
-    [episode]
+    [applyVnSceneEffects]
   );
 
+  const triggerVnTimeout = useCallback(
+    (timeoutSceneId: string) => {
+      applyVnSceneEffects(timeoutSceneId);
+    },
+    [applyVnSceneEffects]
+  );
+
+  const advanceVnScene = useCallback(
+    (nextSceneId: string) => {
+      applyVnSceneEffects(nextSceneId);
+    },
+    [applyVnSceneEffects]
+  );
+
+  const completeEp2Ending = useCallback(() => {
+    setState((prev) => ({
+      ...prev,
+      flags: addUnique(prev.flags, ['ep2_completed']),
+      endingReached: prev.flags.includes('ep2_ending_bargain') ? 'secret' : 'standard',
+    }));
+  }, []);
+
   const continueSavedGame = useCallback(() => {
-    setState((prev) => ({ ...prev, started: true }));
+    setState((prev) => {
+      if (prev.episodeId === 'ep2') {
+        setVnMode(true);
+      }
+      return { ...prev, started: true };
+    });
     soundEngine.playKeyTap();
   }, []);
 
@@ -536,6 +615,16 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const recoverFromBadEnding = useCallback(() => {
     soundEngine.playKeyTap();
+    if (state.episodeId === 'ep2') {
+      setVnSceneId('ep2_house_blackout_1');
+      setVnMode(true);
+      setState((prev) => ({
+        ...prev,
+        badEndingReason: null,
+        exposure: Math.min(prev.exposure, 40),
+      }));
+      return;
+    }
     setState((prev) => {
       const nextThreads = { ...prev.threadStates };
       // Nếu chết do sập bẫy ở Đặng Gia Huy -> tua lại đầu luồng Đặng Gia Huy và xóa lượng lộ diện của cái bẫy đó
@@ -1329,6 +1418,14 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         activeThreadId,
         setActiveThreadId,
         startGame,
+        startEpisode2,
+        vnMode,
+        setVnMode,
+        vnSceneId,
+        selectVnChoice,
+        triggerVnTimeout,
+        advanceVnScene,
+        completeEp2Ending,
         continueSavedGame,
         switchPhone,
         openApp,

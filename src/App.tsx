@@ -24,6 +24,8 @@ import { PsychologicalScareOverlay } from './components/PsychologicalScareOverla
 import { EpisodeEndModal } from './components/board/EpisodeEndModal';
 import { InvestigationDesk } from './components/board/InvestigationDesk';
 import { PhoneShell } from './components/phone/PhoneShell';
+import { VisualNovelStage } from './components/vn/VisualNovelStage';
+import { EP2_VN_SCENES } from './data/episodes/episode2';
 import { GameProvider, useGame } from './store/useGameStore';
 import { BoardTabId } from './types/game';
 
@@ -51,6 +53,13 @@ const GameWorkspace: React.FC = () => {
     aiSettings,
     aiSettingsOpen,
     setAiSettingsOpen,
+    vnMode,
+    setVnMode,
+    vnSceneId,
+    selectVnChoice,
+    triggerVnTimeout,
+    advanceVnScene,
+    completeEp2Ending,
   } = useGame();
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -293,7 +302,21 @@ const GameWorkspace: React.FC = () => {
         </div>
       </header>
 
-      {/* Sân khấu trung tâm tuyệt đối (3 cột cân đối -> Điện thoại chính giữa màn hình 100%) */}
+      {/* Sân khấu trung tâm: Visual Novel Lai (Tập 2) hoặc Điện Thoại Điều Tra */}
+      {state.episodeId === 'ep2' && vnMode && EP2_VN_SCENES[vnSceneId] ? (
+        <div className="relative z-10 flex-1 min-h-0 overflow-hidden">
+          <VisualNovelStage
+            scene={EP2_VN_SCENES[vnSceneId]}
+            flags={state.flags}
+            exposure={state.exposure}
+            onSelectChoice={selectVnChoice}
+            onTimeout={triggerVnTimeout}
+            onAdvanceScene={advanceVnScene}
+            onOpenPhone={() => setVnMode(false)}
+            onCompleteEnding={completeEp2Ending}
+          />
+        </div>
+      ) : (
       <div className="relative z-10 flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-[1fr_minmax(0,560px)_1fr] items-center gap-6 px-6 py-2 overflow-hidden">
         {/* Cột Trái: Trống sạch để mắt tập trung 100% vào chiếc điện thoại */}
         <div className="hidden lg:block" />
@@ -333,6 +356,24 @@ const GameWorkspace: React.FC = () => {
             </button>
           ))}
 
+          {state.episodeId === 'ep2' && (
+            <button
+              type="button"
+              onClick={() => setVnMode(true)}
+              className="group w-full text-left rounded-2xl p-3.5 bg-[#d9a85b] hover:bg-[#e5be78] text-slate-950 transition shadow-lg flex items-center gap-3"
+            >
+              <div className="w-10 h-10 rounded-xl bg-slate-950/15 flex items-center justify-center shrink-0">
+                <Sparkles className="w-5 h-5 text-slate-950" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="text-sm font-extrabold truncate">Quay lại Cảnh Visual Novel</div>
+                <div className="text-xs text-slate-900/80 truncate mt-0.5">
+                  Tiếp tục cốt truyện Tập 2
+                </div>
+              </div>
+            </button>
+          )}
+
           {state.flags.includes('huy_lied_about_printer') && !state.flashlightSceneCompleted && (
             <button
               type="button"
@@ -352,6 +393,7 @@ const GameWorkspace: React.FC = () => {
           )}
         </aside>
       </div>
+      )}
 
       {/* Thanh công cụ thu gọn cho màn nhỏ */}
       <nav className="lg:hidden relative z-20 px-3 py-2 border-t border-slate-800 bg-[#0b1120] flex items-center gap-2 shrink-0">

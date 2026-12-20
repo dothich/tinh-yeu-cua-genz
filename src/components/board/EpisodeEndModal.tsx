@@ -12,7 +12,7 @@ import {
 import { useGame } from '../../store/useGameStore';
 
 export const EpisodeEndModal: React.FC = () => {
-  const { state, episode, activeCutscene, resetGame, exportSaveJson } = useGame();
+  const { state, episode, activeCutscene, resetGame, startEpisode2, exportSaveJson } = useGame();
   const [dismissed, setDismissed] = useState(false);
 
   if (!state.endingReached || activeCutscene || dismissed) return null;
@@ -169,6 +169,18 @@ export const EpisodeEndModal: React.FC = () => {
             >
               <Download className="w-4 h-4" /> Lưu file Save cho Tập 2
             </button>
+            {state.episodeId === 'ep1' && (
+              <button
+                type="button"
+                onClick={() => {
+                  setDismissed(false);
+                  startEpisode2(state.ambientEnabled);
+                }}
+                className="px-4 py-2.5 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-sm font-extrabold text-white flex items-center gap-1.5 shadow-lg"
+              >
+                <Sparkles className="w-4 h-4" /> Chơi tiếp Tập 2 (Visual Novel Lai)
+              </button>
+            )}
             <button
               type="button"
               onClick={() => {
@@ -177,7 +189,7 @@ export const EpisodeEndModal: React.FC = () => {
               }}
               className="px-4 py-2.5 rounded-xl bg-[#d9a85b] hover:bg-[#e5be78] text-sm font-extrabold text-slate-950 flex items-center gap-1.5"
             >
-              <RotateCcw className="w-4 h-4" /> Chơi lại Tập 1
+              <RotateCcw className="w-4 h-4" /> Chơi lại Tập {episode.number}
             </button>
           </div>
         </div>

@@ -10,7 +10,7 @@ import {
 import { useGame } from '../store/useGameStore';
 
 export const IntroScreen: React.FC = () => {
-  const { startGame, continueSavedGame, hasSaveInStorage, episode } = useGame();
+  const { startGame, startEpisode2, continueSavedGame, hasSaveInStorage, episode } = useGame();
   const [ambientOnStart, setAmbientOnStart] = useState(true);
 
   return (
@@ -106,17 +106,25 @@ export const IntroScreen: React.FC = () => {
               <button
                 type="button"
                 onClick={() => startGame(ambientOnStart)}
-                className="px-6 py-3 rounded-2xl bg-[#d9a85b] hover:bg-[#e5be78] text-sm font-extrabold text-slate-950 shadow-[0_0_24px_rgba(217,168,91,0.4)] flex items-center gap-2 transition active:scale-95"
+                className="px-5 py-3 rounded-2xl bg-[#d9a85b] hover:bg-[#e5be78] text-sm font-extrabold text-slate-950 shadow-[0_0_24px_rgba(217,168,91,0.4)] flex items-center gap-2 transition active:scale-95"
               >
                 {hasSaveInStorage ? (
                   <>
-                    <RotateCcw className="w-4 h-4" /> Bắt đầu Tập 1 mới
+                    <RotateCcw className="w-4 h-4" /> Chơi Tập 1 mới
                   </>
                 ) : (
                   <>
-                    <Play className="w-4 h-4 fill-current" /> Mở chiếc điện thoại — Bắt đầu Tập 1
+                    <Play className="w-4 h-4 fill-current" /> Bắt đầu Tập 1
                   </>
                 )}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => startEpisode2(ambientOnStart)}
+                className="px-5 py-3 rounded-2xl bg-indigo-500 hover:bg-indigo-400 text-sm font-extrabold text-white shadow-[0_0_24px_rgba(99,102,241,0.45)] flex items-center gap-2 transition active:scale-95"
+              >
+                <Play className="w-4 h-4 fill-current" /> Tập 2: Visual Novel Lai (MỚI)
               </button>
             </div>
           </div>

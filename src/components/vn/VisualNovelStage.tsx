@@ -196,7 +196,23 @@ export const VisualNovelStage: React.FC<VisualNovelStageProps> = ({
       <div className="absolute inset-0 bg-gradient-to-t from-[#050814] via-[#091022]/55 to-[#050814]/70" />
 
       {currentLine?.screenFx === 'red_flash' && (
-        <div className="absolute inset-0 bg-rose-600/20 pointer-events-none animate-pulse z-10" />
+        <div
+          className="absolute inset-0 pointer-events-none animate-pulse z-10"
+          style={{
+            background:
+              'radial-gradient(circle at 50% 50%, rgba(190, 18, 60, 0.14) 0%, rgba(136, 19, 55, 0.55) 75%, rgba(69, 10, 26, 0.85) 100%)',
+          }}
+        />
+      )}
+
+      {/* Vignette tối & đỏ thẫm rợn gáy khi độ Lộ Diện cao hoặc ở cảnh máu me */}
+      {(exposure >= 25 || scene.id.includes('house') || scene.id.includes('container') || scene.id.includes('finale')) && (
+        <div
+          className="absolute inset-0 pointer-events-none z-10"
+          style={{
+            boxShadow: 'inset 0 0 140px rgba(136, 19, 55, 0.45)',
+          }}
+        />
       )}
 
       {blackoutFlash && <div className="fixed inset-0 z-[80] bg-black pointer-events-none" />}
